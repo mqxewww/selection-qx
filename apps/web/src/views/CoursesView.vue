@@ -1,6 +1,8 @@
 <script setup lang="ts">
   import { parseResponse } from "hono/client";
   import { onMounted, ref } from "vue";
+  import BaseCallout from "~web/components/BaseCallout.vue";
+  import BaseSkeleton from "~web/components/BaseSkeleton.vue";
   import { useApi } from "~web/composables/useApi";
   import { client } from "~web/libs/client";
 
@@ -13,10 +15,10 @@
 </script>
 
 <template>
-  <main class="p-8">
-    <h1 class="text-2xl font-semibold">Formations</h1>
-    <p v-if="loading">Connexion au serveur…</p>
-    <p v-else-if="error" role="alert">{{ error }}</p>
+  <div class="flex flex-col gap-8">
+    <h1 class="font-display text-page-title text-ink-strong">Formations</h1>
+    <BaseSkeleton v-if="loading" class="h-5 w-48" />
+    <BaseCallout v-else-if="error" tone="error" role="alert">{{ error }}</BaseCallout>
     <p v-else>Serveur : {{ status }}</p>
-  </main>
+  </div>
 </template>

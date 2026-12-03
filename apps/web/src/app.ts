@@ -1,6 +1,8 @@
 import { createApp } from "vue";
 import { createRouter, createWebHistory } from "vue-router";
 import App from "~web/App.vue";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/outfit";
 import "~web/app.css";
 
 const router = createRouter({
