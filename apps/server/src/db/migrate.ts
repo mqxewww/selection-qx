@@ -1,4 +1,6 @@
-import { migrate } from "drizzle-orm/bun-sqlite/migrator";
-import { db } from "~server/db/index";
+import { config } from "~server/config";
+import { createDb, migrateDb } from "~server/db";
+import { logger } from "~server/logger";
 
-migrate(db, { migrationsFolder: "./drizzle" });
+migrateDb(createDb(config.DATABASE_PATH));
+logger.info("Migrations applied");

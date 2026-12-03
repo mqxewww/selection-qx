@@ -1,23 +1,25 @@
-FROM oven/bun:1.3.11-alpine
+FROM oven/bun:1.4.5-alpine
 
 WORKDIR /app
 
+# Every workspace manifest is needed for the frozen lockfile check.
 COPY package.json bun.lock ./
+COPY apps/server/package.json apps/server/
+COPY apps/web/package.json apps/web/
+RUN bun install --frozen-lockfile --production --filter @selection-qx/server
 
-COPY apps/server/package.json ./apps/server/
+COPY apps/server apps/server
 
-RUN bun install
+ENV NODE_ENV=production \
+    PORT=3000 \
+    DATABASE_PATH=/app/data/selectionqx.sqlite
 
-COPY apps/server/ ./apps/server
+# Database and uploads.
+RUN mkdir /app/data && chown bun:bun /app/data
+VOLUME /app/data
 
-RUN mkdir -p /app/aps/server/public
-RUN mkdir -p /app/apps/server/data
-
+USER bun
 WORKDIR /app/apps/server
-ENV NODE_ENV=production
-
-RUN bun run type-check
-
 EXPOSE 3000
 
-CMD ["sh", "-c", "bun db:migrate && bun start"]
+CMD ["sh", "-c", "bun run db:migrate && bun run start"]

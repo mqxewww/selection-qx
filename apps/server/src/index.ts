@@ -1,32 +1,9 @@
-import { Hono } from "hono";
-import { serveStatic } from "hono/bun";
-import { cors } from "hono/cors";
-import { logger as honoLogger } from "hono/logger";
+import { createApp } from "~server/app";
 import { config } from "~server/config";
-import { logger } from "~server/middlewares/logger";
-import coursesRoute from "~server/modules/courses/courses.route";
-import criteriaRoute from "~server/modules/criteria/criteria.route";
-import serverPackage from "../package.json";
+import { createDb } from "~server/db";
+import { logger } from "~server/logger";
 
-const app = new Hono()
-  .use(cors())
-  .use(
-    honoLogger((message: string, ...rest: string[]) =>
-      logger.info(`[HTTP] ${message + rest}`),
-    ),
-  )
-  .use("/uploads/*", serveStatic({ root: "./public" }))
-  .route("/courses", coursesRoute)
-  .route("/criteria", criteriaRoute);
+const app = createApp(createDb(config.DATABASE_PATH));
+const server = Bun.serve({ port: config.PORT, fetch: app.fetch });
 
-export type AppType = typeof app;
-
-const server = Bun.serve({
-  hostname: config.API_HOST,
-  port: config.API_PORT,
-  fetch: app.fetch,
-});
-
-logger.info(
-  `Server hosted on: ${server.url}. version=${serverPackage.version} dev=${server.development}`,
-);
+logger.info(`Server listening on ${server.url}`);

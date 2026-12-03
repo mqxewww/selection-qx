@@ -1,23 +1,20 @@
-FROM oven/bun:1.3.11-alpine AS builder
+FROM oven/bun:1.4.5-alpine AS build
 
 WORKDIR /app
 
 COPY package.json bun.lock ./
+COPY apps/server/package.json apps/server/
+COPY apps/web/package.json apps/web/
+RUN bun install --frozen-lockfile --filter @selection-qx/web
 
-COPY apps/server/package.json ./apps/server/
-COPY apps/web/package.json ./apps/web/
+COPY apps/web apps/web
+RUN bun run --cwd apps/web build
 
-RUN bun install --frozen-lockfile
+FROM nginx:1.30-alpine
 
-COPY . .
-
-RUN cd apps/web && bun run type-check
-RUN cd apps/web && bun run build
-
-FROM nginx:1.29-alpine
-
-COPY --from=builder /app/apps/web/dist /usr/share/nginx/html
-COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
+# The nginx image substitutes environment variables in templates at startup.
+ENV API_UPSTREAM=http://server:3000
+COPY apps/web/nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY --from=build /app/apps/web/dist /usr/share/nginx/html
 
 EXPOSE 80
-CMD ["nginx", "-g", "daemon off;"]

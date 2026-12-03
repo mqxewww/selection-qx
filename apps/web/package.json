@@ -1,34 +1,25 @@
 {
   "name": "@selection-qx/web",
-  "version": "0.2.5",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "NODE_ENV=production vite build",
+    "build": "vite build",
     "type-check": "vue-tsc --noEmit"
   },
   "dependencies": {
     "@selection-qx/server": "workspace:*",
-    "hono": "^4.12.14",
-    "lucide-vue-next": "^0.563.0",
-    "vue": "^3.5.32",
-    "vue-router": "^4.6.4"
+    "hono": "^4.13.23",
+    "vue": "^3.5.47",
+    "vue-router": "^5.6.1"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.2.2",
-    "@types/bun": "latest",
-    "@vitejs/plugin-vue": "^6.0.6",
-    "tailwindcss": "^4.2.2",
-    "typescript": "^5.9.3",
-    "vite": "^7.3.2",
-    "vite-tsconfig-paths": "^5.1.4",
-    "vue-tsc": "^3.2.6"
-  },
-  "prettier": {
-    "plugins": [
-      "prettier-plugin-organize-imports",
-      "prettier-plugin-tailwindcss"
-    ]
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/bun": "^1.4.5",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.1",
+    "vue-tsc": "^3.3.14"
   }
 }
