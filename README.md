@@ -1,11 +1,17 @@
 <div align="center">
-    <img src="https://raw.githubusercontent.com/mqxewww/selection-qx/refs/heads/main/apps/web/public/favicon.svg" alt="SelectionQX Logo" width="256">
-    <br>
-    <h1>SelectionQX</h1>
+  <img
+    src="https://raw.githubusercontent.com/mqxewww/selection-qx/refs/heads/main/apps/web/public/favicon.svg"
+    alt="SelectionQX Logo"
+    width="256"
+  />
+  <br />
+  <h1>SelectionQX</h1>
 </div>
 
-<h4 align="center">Web application intended for school staff, designed to make it easier to manage student
-applications.</h4>
+<h4 align="center">
+  Web application intended for school staff, designed to make it easier to manage student
+  applications.
+</h4>
 
 <div align="center">
 
@@ -13,25 +19,89 @@ applications.</h4>
 
 </div>
 
-## How To Use
+## Architecture
 
-To run this application, you’ll
-need [Bun](https://bun.com/docs/installation). When installed, you can run from your command line:
+A [Bun](https://bun.com) workspaces monorepo:
+
+| Package | Path          | Stack                                                                   |
+| ------- | ------------- | ----------------------------------------------------------------------- |
+| Server  | `apps/server` | Hono, Drizzle ORM on `bun:sqlite`, Zod, pino                            |
+| Web     | `apps/web`    | Vue 3, vue-router, Tailwind CSS 4, Hono RPC client (types from the API) |
+
+The API lives under `/api`. The browser only talks to the web origin: Vite (in development) and nginx (in
+Docker) forward `/api` to the server, so there is no CORS and no API URL to configure in the web app.
+
+Tooling: Biome (lint and format), `tsc` / `vue-tsc` (types), `bun test`.
+
+## Setup
+
+Requires [Bun](https://bun.com/docs/installation) (version pinned in `package.json`, `packageManager`).
 
 ```bash
-# Clone this repository
-$ git clone https://github.com/mqxewww/selection-qx.git
-
-# Install dependencies
-$ bun install
+git clone https://github.com/mqxewww/selection-qx.git
+cd selection-qx
+bun install
+bun run --cwd apps/server db:migrate
+bun run dev
 ```
 
-### Environment variables
+The app is then served at <http://localhost:5173>, the API at <http://localhost:3000/api>.
 
-- `@server` : Copy `.env.template` as `.env` (used for development).
-- `@web` : Copy `.env.template` as `.env` (used by vite build) and as `.env.development` (used by vite dev)
+## Environment variables
+
+The server reads them from the environment, or from `apps/server/.env` in development (see
+`apps/server/.env.template`). All have defaults; the server refuses to start if one is invalid.
+
+| Variable        | Default                     | Description                                                |
+| --------------- | --------------------------- | ---------------------------------------------------------- |
+| `NODE_ENV`      | `development`               | `development`, `production` or `test`                      |
+| `PORT`          | `3000`                      | Port the API listens on                                    |
+| `DATABASE_PATH` | `./data/selectionqx.sqlite` | SQLite file, relative to `apps/server`; created if missing |
+
+The web app needs none. The development proxy expects the API on port 3000.
+
+## Database migrations
+
+Tables are defined with Drizzle in `apps/server/src/db/schema/`. After changing them:
+
+```bash
+bun run --cwd apps/server db:generate   # writes a new SQL migration in apps/server/drizzle/
+bun run --cwd apps/server db:migrate    # applies pending migrations to DATABASE_PATH
+```
+
+Commit the generated files and never edit a migration once merged. In Docker, migrations run when the server
+container starts.
+
+## Scripts
+
+Run from the repository root:
+
+| Script              | Does                                                |
+| ------------------- | --------------------------------------------------- |
+| `bun run dev`       | Starts the API (watch mode) and the Vite dev server |
+| `bun run check`     | Biome, then type-checks both packages               |
+| `bun run check:fix` | Applies Biome's safe fixes and formatting           |
+| `bun run test`      | Runs the server tests (in-memory SQLite)            |
+| `bun run build`     | Builds the web app into `apps/web/dist`             |
+
+## Docker
+
+Two images, built from the repository root:
+
+- `apps/server/Dockerfile`: the API, production dependencies only. The database (and later the uploads)
+  live in the `/app/data` volume: back up that volume to back up the app.
+- `apps/web/Dockerfile`: the built web app served by nginx, which forwards `/api` to `API_UPSTREAM`
+  (default `http://server:3000`).
+
+```bash
+docker compose up -d --build
+```
+
+`compose.yaml` runs both and serves the app at <http://localhost:8080>. Put a TLS-terminating reverse
+proxy in front of it in production.
 
 ---
+
 <div align="center">
 
 Portfolio [mqxewww.dev](https://mqxewww.dev/) •

@@ -7,9 +7,8 @@ out-tsc/
 coverage/
 *.local
 
-# public folders
-apps/server/public/*
-!apps/server/public/uploads/default.jpeg
+# server data (database, uploads)
+apps/server/data/
 
 # package managers
 logs
@@ -25,7 +24,7 @@ bun-error.log*
 .env*
 !.env.template
 *.sqlite
-*.sqlite-journal
+*.sqlite-*
 
 # IDEs and editors
 .idea/

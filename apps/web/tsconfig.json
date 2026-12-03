@@ -1,28 +1,19 @@
 {
   "compilerOptions": {
     "target": "ESNext",
-    "module": "ESNext",
-    "moduleDetection": "force",
+    "module": "Preserve",
     "moduleResolution": "bundler",
-    "lib": ["ESNext", "DOM"],
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "types": ["vite/client", "bun"],
     "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "verbatimModuleSyntax": true,
     "skipLibCheck": true,
-    "noFallthroughCasesInSwitch": true,
-    //    "noUncheckedIndexedAccess": true,
-    "noImplicitOverride": true,
-    "allowImportingTsExtensions": true,
-    "verbatimModuleSyntax": false,
     "noEmit": true,
-    "esModuleInterop": true,
-    "allowJs": true,
-    "baseUrl": ".",
     "paths": {
-      "~web/*": ["src/*"],
-      "@selection-qx/server": ["../server/src/index.ts"],
-      "@selection-qx/server/*": ["../server/src/*"],
+      "~web/*": ["./src/*"],
       "~server/*": ["../server/src/*"]
     }
   },
-  "include": ["env.d.ts", "**/*.ts", "**/*.vue"],
-  "exclude": ["node_modules"]
+  "include": ["src/**/*.ts", "src/**/*.vue", "vite.config.ts"]
 }

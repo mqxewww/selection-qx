@@ -1,16 +1,19 @@
 {
   "compilerOptions": {
     "target": "ESNext",
-    "module": "ESNext",
+    "module": "Preserve",
     "moduleResolution": "bundler",
     "lib": ["ESNext"],
+    "types": ["bun"],
     "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
     "skipLibCheck": true,
-    "baseUrl": ".",
+    "noEmit": true,
     "paths": {
-      "~drizzle/*": ["drizzle/*"],
-      "~server/*": ["src/*"]
+      "~server/*": ["./src/*"]
     }
   },
-  "include": ["src/**/*"]
+  "include": ["src", "drizzle.config.ts"]
 }

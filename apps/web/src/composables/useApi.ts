@@ -1,73 +1,37 @@
-import { Ref, ref } from "vue";
-import { useToast } from "~web/composables/useToast.ts";
-import {
-  isZodValidationError,
-  parseZodValidationErrorToRecord,
-} from "~web/libs/utils.ts";
+import type { ApiError } from "@selection-qx/server";
+import { DetailedError } from "hono/client";
+import { ref } from "vue";
 
-type UseApiReturn<T> = {
-  data: Ref<T>;
-  loading: Ref<boolean>;
-  genericError: Ref<string | null>;
-  validationErrors: Ref<Record<string, string>>;
-  execute: (
-    call: () => Promise<T>,
-    options?: { successMessage?: string; delay_ms?: number },
-  ) => Promise<T>;
-};
-
-export function useApi<T>(defaultValue: T): UseApiReturn<T>;
-export function useApi<T>(defaultValue?: undefined): UseApiReturn<T | null>;
-
-export function useApi<T>(defaultValue?: T) {
-  const data = ref<T | null>(defaultValue ?? null);
+/**
+ * Runs API calls and exposes their loading state and error message. The error is rethrown so the
+ * caller stops where it is (a modal stays open when its request fails).
+ */
+export function useApi() {
   const loading = ref(false);
+  const error = ref<string | null>(null);
 
-  const genericError = ref<string | null>(null);
-  const validationErrors = ref<Record<string, string>>({});
-
-  const { showError, showSuccess } = useToast();
-
-  const execute = async (
-    call: () => Promise<T>,
-    options?: {
-      successMessage?: string;
-      delay_ms?: number;
-      onErrorCallback?: (err: unknown) => T;
-    },
-  ): Promise<void> => {
+  async function run<T>(request: () => Promise<T>): Promise<T> {
     loading.value = true;
-    genericError.value = null;
-    validationErrors.value = {};
-
-    if (options?.delay_ms)
-      await new Promise((resolve) => setTimeout(resolve, options.delay_ms));
-
+    error.value = null;
     try {
-      data.value = await call();
-
-      if (options?.successMessage) showSuccess(options.successMessage);
+      return await request();
     } catch (err) {
-      if (isZodValidationError(err)) {
-        validationErrors.value = parseZodValidationErrorToRecord(err);
-      } else {
-        const errorMsg = (err as Error)?.message || "Une erreur est survenue.";
-
-        genericError.value = errorMsg;
-        showError(errorMsg);
-      }
-
-      if (options?.onErrorCallback) options.onErrorCallback(err);
+      error.value = errorMessage(err);
+      throw err;
     } finally {
       loading.value = false;
     }
-  };
+  }
 
-  return {
-    loading,
-    validationErrors,
-    genericError,
-    data,
-    execute,
-  };
+  return { loading, error, run };
+}
+
+function errorMessage(err: unknown) {
+  if (err instanceof DetailedError) {
+    const body = err.detail?.data as Partial<ApiError> | undefined;
+    return body?.error?.message ?? "Le serveur a répondu par une erreur inattendue.";
+  }
+  // fetch rejects with a TypeError when the server cannot be reached.
+  if (err instanceof TypeError) return "Impossible de joindre le serveur.";
+  return "Une erreur inattendue est survenue.";
 }
