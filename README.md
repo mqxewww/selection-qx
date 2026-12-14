@@ -61,6 +61,8 @@ The server reads them from the environment, or from `apps/server/.env` in develo
 | `PORT`          | `3000`                      | Port the API listens on                                    |
 | `DATABASE_PATH` | `./data/selectionqx.sqlite` | SQLite file, relative to `apps/server`; created if missing |
 
+Uploaded images (course backgrounds) are stored in an `uploads` folder next to the database file.
+
 The web app needs none. The development proxy expects the API on port 3000.
 
 ## Database migrations
@@ -91,7 +93,7 @@ Run from the repository root:
 
 Two images, built from the repository root:
 
-- `apps/server/Dockerfile`: the API, production dependencies only. The database (and later the uploads)
+- `apps/server/Dockerfile`: the API, production dependencies only. The database and the uploaded images
   live in the `/app/data` volume: back up that volume to back up the app.
 - `apps/web/Dockerfile`: the built web app served by nginx, which forwards `/api` to `API_UPSTREAM`
   (default `http://server:3000`).

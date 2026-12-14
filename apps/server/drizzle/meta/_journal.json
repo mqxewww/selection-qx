@@ -15,6 +15,13 @@
       "when": 1797272756556,
       "tag": "0001_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797275396476,
+      "tag": "0002_courses",
+      "breakpoints": true
     }
   ]
 }
