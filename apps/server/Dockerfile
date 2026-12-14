@@ -22,4 +22,5 @@ USER bun
 WORKDIR /app/apps/server
 EXPOSE 3000
 
-CMD ["sh", "-c", "bun run db:migrate && bun run start"]
+# The server applies pending migrations when it starts.
+CMD ["bun", "run", "start"]

@@ -41,7 +41,6 @@ Requires [Bun](https://bun.com/docs/installation) (version pinned in `package.js
 git clone https://github.com/mqxewww/selection-qx.git
 cd selection-qx
 bun install
-bun run --cwd apps/server db:migrate
 bun run --cwd apps/server create-admin <first-name> <last-name>
 bun run dev
 ```
@@ -61,6 +60,8 @@ The server reads them from the environment, or from `apps/server/.env` in develo
 | `PORT`          | `3000`                      | Port the API listens on                                    |
 | `DATABASE_PATH` | `./data/selectionqx.sqlite` | SQLite file, relative to `apps/server`; created if missing |
 
+Uploaded images (course backgrounds) are stored in an `uploads` folder next to the database file.
+
 The web app needs none. The development proxy expects the API on port 3000.
 
 ## Database migrations
@@ -72,8 +73,8 @@ bun run --cwd apps/server db:generate   # writes a new SQL migration in apps/ser
 bun run --cwd apps/server db:migrate    # applies pending migrations to DATABASE_PATH
 ```
 
-Commit the generated files and never edit a migration once merged. In Docker, migrations run when the server
-container starts.
+Commit the generated files and never edit a migration once merged. The server applies pending migrations
+every time it starts (`bun run dev` included, and in Docker), so `db:migrate` is rarely needed by hand.
 
 ## Scripts
 
@@ -91,7 +92,7 @@ Run from the repository root:
 
 Two images, built from the repository root:
 
-- `apps/server/Dockerfile`: the API, production dependencies only. The database (and later the uploads)
+- `apps/server/Dockerfile`: the API, production dependencies only. The database and the uploaded images
   live in the `/app/data` volume: back up that volume to back up the app.
 - `apps/web/Dockerfile`: the built web app served by nginx, which forwards `/api` to `API_UPSTREAM`
   (default `http://server:3000`).

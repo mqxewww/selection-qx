@@ -22,7 +22,13 @@ export const router = createRouter({
       meta: { public: true },
     },
     { path: "/password", name: "password", component: () => import("~web/views/PasswordView.vue") },
-    { path: "/courses", component: () => import("~web/views/CoursesView.vue") },
+    {
+      path: "/courses",
+      children: [
+        { path: "", component: () => import("~web/views/CoursesView.vue") },
+        { path: ":id", component: () => import("~web/views/CourseView.vue") },
+      ],
+    },
     {
       path: "/accounts",
       component: () => import("~web/views/AccountsView.vue"),

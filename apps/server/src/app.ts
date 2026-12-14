@@ -1,27 +1,34 @@
+import { dirname, join } from "node:path";
 import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { logger as requestLogger } from "hono/logger";
+import { config } from "~server/config";
 import type { Db } from "~server/db";
 import { logger } from "~server/logger";
 import { authRoute, signInRoute } from "~server/modules/auth/auth.route";
 import { requireSession } from "~server/modules/auth/session";
+import { coursesRoute } from "~server/modules/courses/courses.route";
 import { usersRoute } from "~server/modules/users/users.route";
 import type { PublicUser } from "~server/modules/users/users.service";
 
 /** `user` and `sessionId` are set by `requireSession`, so only on the routes mounted after it. */
-export type AppEnv = { Variables: { db: Db; user: PublicUser; sessionId: string } };
+export type AppEnv = {
+  Variables: { db: Db; uploadsDir: string; user: PublicUser; sessionId: string };
+};
 
 /** Body of every error response. */
 export type ApiError = { error: { message: string } };
 
-export function createApp(db: Db) {
+/** Uploaded files live in `uploadsDir`, next to the database by default. */
+export function createApp(db: Db, uploadsDir = join(dirname(config.DATABASE_PATH), "uploads")) {
   return (
     new Hono<AppEnv>()
       .basePath("/api")
       .use(requestLogger((message, ...rest) => logger.info([message, ...rest].join(" "))))
       .use(async (c, next) => {
         c.set("db", db);
+        c.set("uploadsDir", uploadsDir);
         await next();
       })
       .notFound((c) => c.json<ApiError>({ error: { message: "Ressource introuvable." } }, 404))
@@ -41,6 +48,7 @@ export function createApp(db: Db) {
       .use(requireSession)
       .route("/auth", authRoute)
       .route("/users", usersRoute)
+      .route("/courses", coursesRoute)
   );
 }
 

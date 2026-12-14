@@ -1,6 +1,8 @@
 server {
     listen 80;
     root /usr/share/nginx/html;
+    # Course images go up to 5 MB, plus the other form fields (nginx refuses over 1 MB by default).
+    client_max_body_size 6m;
 
     location /api/ {
         proxy_pass ${API_UPSTREAM};
