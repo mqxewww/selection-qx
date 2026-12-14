@@ -41,7 +41,6 @@ Requires [Bun](https://bun.com/docs/installation) (version pinned in `package.js
 git clone https://github.com/mqxewww/selection-qx.git
 cd selection-qx
 bun install
-bun run --cwd apps/server db:migrate
 bun run --cwd apps/server create-admin <first-name> <last-name>
 bun run dev
 ```
@@ -74,8 +73,8 @@ bun run --cwd apps/server db:generate   # writes a new SQL migration in apps/ser
 bun run --cwd apps/server db:migrate    # applies pending migrations to DATABASE_PATH
 ```
 
-Commit the generated files and never edit a migration once merged. In Docker, migrations run when the server
-container starts.
+Commit the generated files and never edit a migration once merged. The server applies pending migrations
+every time it starts (`bun run dev` included, and in Docker), so `db:migrate` is rarely needed by hand.
 
 ## Scripts
 
