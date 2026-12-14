@@ -1,1 +1,87 @@
 @import "tailwindcss";
+
+/* Tokens from DESIGN.md. Colours are `light-dark()` pairs resolved by `color-scheme`, which follows the
+   system unless `data-theme` is set on <html> (theme toggle). The default palette is removed so only
+   semantic tokens exist. */
+@theme {
+  --color-*: initial;
+  --color-primary: light-dark(#047857, #10b981);
+  --color-on-primary: light-dark(#ffffff, #0a0a0a);
+  --color-canvas: light-dark(#ffffff, #0a0a0a);
+  --color-surface: light-dark(#fafafa, #111111);
+  --color-surface-raised: light-dark(#f5f5f5, #171717);
+  --color-surface-inverse: light-dark(#0a0a0a, #fafafa);
+  --color-on-inverse: light-dark(#fafafa, #0a0a0a);
+  --color-hairline: light-dark(#e5e5e5, #262626);
+  --color-hairline-strong: light-dark(#d4d4d4, #404040);
+  --color-hairline-control: light-dark(#8a8a8a, #737373);
+  --color-ink-strong: light-dark(#0a0a0a, #fafafa);
+  --color-ink: light-dark(#262626, #e5e5e5);
+  --color-ink-muted: light-dark(#525252, #a1a1a1);
+  --color-ink-subtle: light-dark(#737373, #8a8a8a);
+  --color-success: light-dark(#047857, #10b981);
+  --color-warning: light-dark(#854d0e, #fdc700);
+  --color-error: light-dark(#b91c1c, #ff6467);
+  --color-on-error: light-dark(#ffffff, #0a0a0a);
+
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* `button` is `body` + font-medium, `numeric` is `body` + font-medium + tabular-nums. */
+  --text-*: initial;
+  --text-page-title: 1.875rem;
+  --text-page-title--line-height: 2.25rem;
+  --text-page-title--letter-spacing: -0.6px;
+  --text-page-title--font-weight: 500;
+  --text-section-title: 1.25rem;
+  --text-section-title--line-height: 1.75rem;
+  --text-section-title--font-weight: 500;
+  --text-card-title: 1rem;
+  --text-card-title--line-height: 1.5rem;
+  --text-card-title--font-weight: 600;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.25rem;
+  --text-prose: 1rem;
+  --text-prose--line-height: 1.75rem;
+  --text-label: 0.75rem;
+  --text-label--line-height: 1rem;
+  --text-label--font-weight: 500;
+  --text-code: 0.8125rem;
+  --text-code--line-height: 1.25rem;
+  --text-stat: 1.5rem;
+  --text-stat--line-height: 2rem;
+  --text-stat--font-weight: 500;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-body text-ink antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-primary outline-offset-2;
+  }
+}
+
+/* Native input, textarea, select and date input. */
+@utility control {
+  @apply w-full rounded-sm bg-canvas px-3 py-2 text-body text-ink-strong ring-1 ring-hairline-control ring-inset placeholder:text-ink-subtle disabled:cursor-not-allowed disabled:bg-surface-raised aria-invalid:ring-error;
+}

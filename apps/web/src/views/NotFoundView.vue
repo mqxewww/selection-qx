@@ -1,6 +1,15 @@
+<script setup lang="ts">
+  import { FileQuestionMark } from "@lucide/vue";
+  import BaseEmptyState from "~web/components/BaseEmptyState.vue";
+</script>
+
 <template>
-  <main class="p-8">
-    <h1 class="text-2xl font-semibold">Page introuvable</h1>
-    <RouterLink to="/" class="underline">Retour à l'accueil</RouterLink>
-  </main>
+  <h1 class="sr-only">Page introuvable</h1>
+  <BaseEmptyState
+    :icon="FileQuestionMark"
+    title="Page introuvable"
+    description="Cette adresse ne correspond à aucune page."
+  >
+    <RouterLink to="/" class="font-medium text-primary underline">Retour à l'accueil</RouterLink>
+  </BaseEmptyState>
 </template>
