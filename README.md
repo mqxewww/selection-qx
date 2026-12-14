@@ -42,10 +42,13 @@ git clone https://github.com/mqxewww/selection-qx.git
 cd selection-qx
 bun install
 bun run --cwd apps/server db:migrate
+bun run --cwd apps/server create-admin <first-name> <last-name>
 bun run dev
 ```
 
-The app is then served at <http://localhost:5173>, the API at <http://localhost:3000/api>.
+The app is then served at <http://localhost:5173>, the API at <http://localhost:3000/api>. `create-admin`
+prints the login and a one-time code: sign in with them and choose a password. Every other account is then
+created from the "Comptes" page. The command also works later, to recover from a lost admin password.
 
 ## Environment variables
 
@@ -97,8 +100,12 @@ Two images, built from the repository root:
 docker compose up -d --build
 ```
 
-`compose.yaml` runs both and serves the app at <http://localhost:8080>. Put a TLS-terminating reverse
-proxy in front of it in production.
+`compose.yaml` runs both and serves the app at <http://localhost:8080>. Create the first admin with
+`docker compose exec server bun run create-admin <first-name> <last-name>`.
+
+Put a TLS-terminating reverse proxy in front of it in production: the session cookie is `Secure` there.
+Failed sign-ins are limited per IP using the last `X-Forwarded-For` entry, which nginx sets: behind another
+proxy, configure nginx's `real_ip` module so that entry stays the client's address.
 
 ---
 

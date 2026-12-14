@@ -1,8 +1,8 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends string | number | null">
   import { ChevronDown } from "@lucide/vue";
 
   defineOptions({ inheritAttrs: false });
-  const model = defineModel<string | number | null>();
+  const model = defineModel<T>();
 </script>
 
 <template>

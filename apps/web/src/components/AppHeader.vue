@@ -1,11 +1,31 @@
 <script setup lang="ts">
-  import { Menu, Moon, Sun, X } from "@lucide/vue";
-  import { ref } from "vue";
+  import { KeyRound, LogOut, Menu, Moon, Sun, X } from "@lucide/vue";
+  import { parseResponse } from "hono/client";
+  import { computed, ref } from "vue";
   import BaseButton from "~web/components/BaseButton.vue";
+  import { useApi } from "~web/composables/useApi";
+  import { useToast } from "~web/composables/useToast";
+  import { user } from "~web/domains/auth/session";
+  import { client } from "~web/libs/client";
 
-  // "Corbeille" (4.6), "Comptes" for admins and the user menu (4.1) come with their features.
-  const links = [{ to: "/courses", label: "Formations" }];
+  // "Corbeille" comes with its feature (4.6).
+  const links = computed(() => [
+    { to: "/courses", label: "Formations" },
+    ...(user.value?.role === "admin" ? [{ to: "/accounts", label: "Comptes" }] : []),
+  ]);
   const menuOpen = ref(false);
+
+  const toast = useToast();
+  const { loading: signingOut, error, run } = useApi();
+
+  async function signOut() {
+    try {
+      await run(() => parseResponse(client.api.auth["sign-out"].$post()));
+      user.value = null;
+    } catch {
+      if (error.value) toast.error(error.value);
+    }
+  }
 
   // index.html applies the stored choice before the first paint; without one, the system decides.
   const root = document.documentElement;
@@ -61,6 +81,26 @@
       </nav>
 
       <div class="ml-auto flex items-center gap-2">
+        <span class="mr-2 text-ink-muted max-sm:hidden"
+          >{{ user?.firstName }} {{ user?.lastName }}</span
+        >
+        <BaseButton
+          variant="ghost"
+          size="icon"
+          aria-label="Changer mon mot de passe"
+          @click="$router.push('/password')"
+        >
+          <KeyRound />
+        </BaseButton>
+        <BaseButton
+          variant="ghost"
+          size="icon"
+          aria-label="Se déconnecter"
+          :loading="signingOut"
+          @click="signOut"
+        >
+          <LogOut />
+        </BaseButton>
         <BaseButton
           variant="ghost"
           size="icon"

@@ -2,8 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { HTTPException } from "hono/http-exception";
 import { type ApiError, createApp } from "~server/app";
 import { createTestDb } from "~server/db/test-db";
+import { signedInAs } from "~server/modules/auth/test-session";
 
-const app = createApp(createTestDb())
+const db = createTestDb();
+const { headers } = signedInAs(db, "evaluator");
+const app = createApp(db)
   .get("/conflict", () => {
     throw new HTTPException(409, { message: "Déjà utilisé." });
   })
@@ -20,21 +23,21 @@ describe("app", () => {
   });
 
   test("an unknown route answers 404 in the error format", async () => {
-    const res = await app.request("/api/unknown");
+    const res = await app.request("/api/unknown", { headers });
 
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: { message: "Ressource introuvable." } });
   });
 
   test("an HTTPException keeps its status and message", async () => {
-    const res = await app.request("/api/conflict");
+    const res = await app.request("/api/conflict", { headers });
 
     expect(res.status).toBe(409);
     expect((await res.json()) as ApiError).toEqual({ error: { message: "Déjà utilisé." } });
   });
 
   test("an unexpected error answers 500 without leaking its detail", async () => {
-    const res = await app.request("/api/crash");
+    const res = await app.request("/api/crash", { headers });
 
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: { message: "Erreur interne du serveur." } });
