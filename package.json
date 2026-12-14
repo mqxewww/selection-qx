@@ -10,7 +10,7 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "bun run --parallel --filter '*' dev",
+    "dev": "bun scripts/dev.ts",
     "check": "biome check && bun --filter '*' type-check",
     "check:fix": "biome check --write",
     "test": "bun --filter '*' test",
