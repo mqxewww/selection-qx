@@ -62,6 +62,8 @@
 @layer base {
   :root {
     color-scheme: light dark;
+    /* Keeps the scrollbar's room when a page is too short to scroll, so the layout does not shift. */
+    scrollbar-gutter: stable;
   }
 
   :root[data-theme="light"] {

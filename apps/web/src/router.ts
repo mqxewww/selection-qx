@@ -26,7 +26,14 @@ export const router = createRouter({
       path: "/courses",
       children: [
         { path: "", component: () => import("~web/views/CoursesView.vue") },
-        { path: ":id", component: () => import("~web/views/CourseView.vue") },
+        {
+          path: ":id",
+          component: () => import("~web/views/CourseView.vue"),
+          children: [
+            { path: "", component: () => import("~web/views/CourseOverviewView.vue") },
+            { path: "criteria", component: () => import("~web/views/CourseCriteriaView.vue") },
+          ],
+        },
       ],
     },
     {

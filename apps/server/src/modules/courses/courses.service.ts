@@ -1,6 +1,40 @@
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
+import { and, eq, isNull } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
+import type { Db } from "~server/db";
+import { courses } from "~server/db/schema";
+
+export const courseColumns = {
+  id: courses.id,
+  title: courses.title,
+  description: courses.description,
+  capacity: courses.capacity,
+  periodStart: courses.periodStart,
+  periodEnd: courses.periodEnd,
+  image: courses.image,
+  archivedAt: courses.archivedAt,
+};
+
+export const existing = (id: number) => and(eq(courses.id, id), isNull(courses.deletedAt));
+
+/** The course, unless it is missing or in the trash. */
+export function findCourse(db: Db, id: number) {
+  const course = db.select(courseColumns).from(courses).where(existing(id)).get();
+  if (!course) throw new HTTPException(404, { message: "Formation introuvable." });
+  return course;
+}
+
+/** The course, refused when archived: an archived course and everything in it are read-only. */
+export function findWritableCourse(db: Db, id: number) {
+  const course = findCourse(db, id);
+  if (course.archivedAt) {
+    throw new HTTPException(409, {
+      message: "Cette formation est archivée : elle est en lecture seule.",
+    });
+  }
+  return course;
+}
 
 // The type the browser declares is not trusted: the format is read from the first bytes.
 async function imageExtension(file: File) {
