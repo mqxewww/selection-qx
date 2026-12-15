@@ -13,11 +13,11 @@ export const criterionInput = z.object({
       z.object({
         id: id.optional(),
         label: z.string().trim().min(1).max(100),
-        value: z.number().int().min(-1000).max(1000),
+        value: z.number().int().min(-9).max(9),
       }),
     )
     .min(2, "Un critère doit avoir au moins deux notes.")
-    .max(20)
+    .max(10, "Un critère ne peut pas avoir plus de dix notes.")
     .refine((marks) => new Set(marks.map((mark) => mark.value)).size === marks.length, {
       message: "Deux notes d'un même critère ne peuvent pas avoir la même valeur.",
     })

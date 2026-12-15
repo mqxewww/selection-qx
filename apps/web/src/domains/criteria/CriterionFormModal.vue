@@ -16,7 +16,7 @@
   const emit = defineEmits<{ saved: [Criterion] }>();
 
   const MIN_MARKS = 2;
-  const MAX_MARKS = 20;
+  const MAX_MARKS = 10;
 
   // `key` identifies a row for Vue, new marks included; a number input gives "" while empty.
   type MarkRow = { key: number; id?: number; label: string; value: number | "" };
@@ -72,21 +72,18 @@
         <input v-bind="field" v-model="form.title" class="control" maxlength="200" required />
       </BaseField>
 
-      <fieldset class="flex flex-col gap-1.5">
+      <fieldset class="flex flex-col gap-3">
         <legend class="mb-1.5 text-label text-ink">Notes</legend>
-        <p class="text-label text-ink-muted">
-          De {{ MIN_MARKS }} à {{ MAX_MARKS }} notes, chacune avec une valeur entière différente,
-          éventuellement négative. Faites-les glisser pour changer leur ordre.
-          <template v-if="criterion">
-            Supprimer une note est définitif : elle est retirée des grilles qui l'utilisaient.
-          </template>
-        </p>
         <ol class="flex flex-col gap-2">
           <li
             v-for="(mark, index) in form.marks"
             :key="mark.key"
             class="flex items-center gap-2 rounded-sm"
-            :class="{ 'bg-surface-raised ring-1 ring-hairline': reorder.dragged.value === index }"
+            :class="{
+              'relative z-10 bg-surface-raised shadow-lg ring-1 ring-hairline':
+                reorder.dragged.value === index,
+            }"
+            :style="reorder.rowStyle(index)"
           >
             <button
               type="button"
@@ -108,11 +105,11 @@
             <input
               v-model="mark.value"
               type="number"
-              class="w-28 shrink-0 text-right tabular-nums control"
+              class="w-24 shrink-0 text-right tabular-nums control [&::-webkit-inner-spin-button]:ml-2"
               :aria-label="`Valeur de la note ${index + 1}`"
               placeholder="Valeur"
-              min="-1000"
-              max="1000"
+              min="-9"
+              max="9"
               step="1"
               required
             />
@@ -129,12 +126,15 @@
         </ol>
         <BaseButton
           size="sm"
-          class="mt-1 self-start"
+          class="self-start"
           :disabled="form.marks.length >= MAX_MARKS"
           @click="form.marks.push(row())"
         >
           <Plus />Ajouter une note
         </BaseButton>
+        <p v-if="criterion" class="text-label text-ink-muted">
+          Supprimer une note est définitif : elle est retirée des grilles qui l'utilisaient.
+        </p>
       </fieldset>
     </form>
     <template #actions>

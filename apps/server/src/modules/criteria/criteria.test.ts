@@ -40,7 +40,7 @@ const input = (
   marks: Mark[] = [
     { label: "Faible", value: -3 },
     { label: "Correct", value: 2 },
-    { label: "Élevé", value: 12 },
+    { label: "Élevé", value: 9 },
   ],
 ) => ({ title, marks });
 
@@ -96,6 +96,10 @@ describe("criteria", () => {
     const invalid = [
       input("  "),
       input("Motivation", [{ label: "Seule", value: 1 }]),
+      input(
+        "Motivation",
+        Array.from({ length: 11 }, (_, i) => ({ label: `N${i}`, value: i - 5 })),
+      ),
       input("Motivation", [
         { label: "A", value: 1 },
         { label: "B", value: 1 },
@@ -103,6 +107,10 @@ describe("criteria", () => {
       input("Motivation", [
         { label: "A", value: 1 },
         { label: "B", value: 2.5 },
+      ]),
+      input("Motivation", [
+        { label: "A", value: 1 },
+        { label: "B", value: 10 },
       ]),
       input("Motivation", [
         { label: "A", value: 1 },
@@ -123,7 +131,7 @@ describe("criteria", () => {
       `/${id}`,
       input("Projet", [
         { ...high, value: 2 } as Mark,
-        { ...mid, label: "Bien", value: 12 } as Mark,
+        { ...mid, label: "Bien", value: 9 } as Mark,
         { label: "Nouveau", value: 7 },
       ]),
     );
@@ -133,7 +141,7 @@ describe("criteria", () => {
     expect(updated.title).toBe("Projet");
     expect(updated.marks.map(({ label, value }) => [label, value])).toEqual([
       ["Élevé", 2],
-      ["Bien", 12],
+      ["Bien", 9],
       ["Nouveau", 7],
     ]);
     expect(updated.marks[0]?.id).toBe(high?.id as number);
@@ -143,7 +151,7 @@ describe("criteria", () => {
   test("refuse marks of another criterion", async () => {
     const own = await create();
     const other = await create(input("Dossier"));
-    const body = input("Motivation", [other.marks[0] as Mark, { label: "B", value: 99 }]);
+    const body = input("Motivation", [other.marks[0] as Mark, { label: "B", value: 8 }]);
 
     expect((await send("PUT", `/${own.id}`, body)).status).toBe(400);
     expect((await list()).find((item) => item.id === other.id)).toEqual(other);

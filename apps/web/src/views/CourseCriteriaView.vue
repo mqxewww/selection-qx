@@ -116,7 +116,11 @@
           v-for="(criterion, index) in criteria"
           :key="criterion.id"
           class="flex items-start gap-3 p-4"
-          :class="{ 'bg-surface-raised': reorder.dragged.value === index }"
+          :class="{
+            'relative z-10 bg-surface-raised shadow-lg ring-1 ring-hairline':
+              reorder.dragged.value === index,
+          }"
+          :style="reorder.rowStyle(index)"
         >
           <button
             v-if="editable"
