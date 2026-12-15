@@ -1,38 +1,25 @@
 import { join } from "node:path";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "~server/app";
-import type { Db } from "~server/db";
 import { courses } from "~server/db/schema";
 import { requireRole } from "~server/modules/auth/session";
 import { courseInput, courseListQuery } from "~server/modules/courses/courses.schema";
-import { removeImage, writeWithImage } from "~server/modules/courses/courses.service";
+import {
+  courseColumns,
+  existing,
+  findCourse,
+  findWritableCourse,
+  removeImage,
+  writeWithImage,
+} from "~server/modules/courses/courses.service";
 import { idParam, validate } from "~server/validate";
 
 const PAGE_SIZE = 12;
 
-const courseColumns = {
-  id: courses.id,
-  title: courses.title,
-  description: courses.description,
-  capacity: courses.capacity,
-  periodStart: courses.periodStart,
-  periodEnd: courses.periodEnd,
-  image: courses.image,
-  archivedAt: courses.archivedAt,
-};
-
 const notFound = () => new HTTPException(404, { message: "Formation introuvable." });
 const canManage = requireRole("admin", "secretariat");
-
-const existing = (id: number) => and(eq(courses.id, id), isNull(courses.deletedAt));
-
-function findCourse(db: Db, id: number) {
-  const course = db.select(courseColumns).from(courses).where(existing(id)).get();
-  if (!course) throw notFound();
-  return course;
-}
 
 export const coursesRoute = new Hono<AppEnv>()
   .get("/", validate("query", courseListQuery), async (c) => {
@@ -79,12 +66,7 @@ export const coursesRoute = new Hono<AppEnv>()
     const { image: file, ...fields } = c.req.valid("form");
     const { db, uploadsDir } = c.var;
 
-    const previous = findCourse(db, id);
-    if (previous.archivedAt) {
-      throw new HTTPException(409, {
-        message: "Cette formation est archivée : elle est en lecture seule.",
-      });
-    }
+    const previous = findWritableCourse(db, id);
     const course = await writeWithImage(uploadsDir, file, (image) => {
       const updated = db
         .update(courses)
