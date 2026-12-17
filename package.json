@@ -17,6 +17,6 @@
     "build": "bun --filter @selection-qx/web build"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10"
+    "@biomejs/biome": "2.6.11"
   }
 }
