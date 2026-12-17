@@ -104,6 +104,10 @@ docker compose up -d --build
 `compose.yaml` runs both and serves the app at <http://localhost:8080>. Create the first admin with
 `docker compose exec server bun run create-admin <first-name> <last-name>`.
 
+The server also runs its daily tasks, at start and then every hour: it archives the courses whose end date
+has passed, deletes for good what has been in the trash for 30 days (rows and images) and removes expired
+sessions. "Today" is the server's date: UTC in the image unless `TZ` is set.
+
 Put a TLS-terminating reverse proxy in front of it in production: the session cookie is `Secure` there.
 Failed sign-ins are limited per IP using the last `X-Forwarded-For` entry, which nginx sets: behind another
 proxy, configure nginx's `real_ip` module so that entry stays the client's address.

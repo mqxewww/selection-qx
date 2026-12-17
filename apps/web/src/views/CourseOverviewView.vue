@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import { Pencil, Trash2 } from "@lucide/vue";
+  import { Archive, ArchiveRestore, Pencil, Trash2 } from "@lucide/vue";
   import { parseResponse } from "hono/client";
   import { ref } from "vue";
   import { useRouter } from "vue-router";
@@ -27,6 +27,20 @@
   function onSaved(saved: Course) {
     course.value = saved;
     toast.success("Formation modifiée.");
+  }
+
+  const { loading: archiving, error: archiveError, run: runArchive } = useApi();
+  async function toggleArchive() {
+    const archive = !course.value.archivedAt;
+    const route = client.api.courses[":id"].archive;
+    try {
+      course.value = await runArchive(() =>
+        parseResponse(archive ? route.$post({ param: { id } }) : route.$delete({ param: { id } })),
+      );
+      toast.success(archive ? "Formation archivée." : "Formation désarchivée.");
+    } catch {
+      if (archiveError.value) toast.error(archiveError.value);
+    }
   }
 
   const deleteOpen = ref(false);
@@ -61,9 +75,13 @@
           <dd class="tabular-nums">{{ formatCapacity(course) }}</dd>
         </div>
       </dl>
-      <div v-if="canManageCourses" class="flex gap-2 border-t border-hairline p-4">
+      <div v-if="canManageCourses" class="flex flex-wrap gap-2 border-t border-hairline p-4">
         <BaseButton v-if="!course.archivedAt" @click="formOpen = true">
           <Pencil />Modifier
+        </BaseButton>
+        <BaseButton :loading="archiving" @click="toggleArchive">
+          <template v-if="course.archivedAt"><ArchiveRestore />Désarchiver</template>
+          <template v-else><Archive />Archiver</template>
         </BaseButton>
         <BaseButton @click="confirmDelete"><Trash2 />Supprimer</BaseButton>
       </div>

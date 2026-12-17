@@ -5,12 +5,7 @@ import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "~server/app";
 import { sessions, signInFailures, users } from "~server/db/schema";
 import { passwordInput, signInInput } from "~server/modules/auth/auth.schema";
-import {
-  createSession,
-  SESSION_COOKIE,
-  SESSION_IDLE_MS,
-  setSessionCookie,
-} from "~server/modules/auth/session";
+import { createSession, SESSION_COOKIE, setSessionCookie } from "~server/modules/auth/session";
 import { publicUserColumns } from "~server/modules/users/users.service";
 import { validate } from "~server/validate";
 
@@ -27,12 +22,9 @@ export const signInRoute = new Hono<AppEnv>().post(
     const db = c.var.db;
     const now = Date.now();
 
-    // Clearing old rows here keeps both tables small without a scheduled task.
+    // Failures are counted below without a time condition: older ones must go first.
     db.delete(signInFailures)
       .where(lt(signInFailures.failedAt, new Date(now - FAILURE_WINDOW_MS)))
-      .run();
-    db.delete(sessions)
-      .where(lt(sessions.lastSeenAt, new Date(now - SESSION_IDLE_MS)))
       .run();
 
     // nginx appends the address it received the request from: only the last entry can be trusted.

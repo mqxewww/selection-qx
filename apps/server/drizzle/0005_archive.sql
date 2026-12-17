@@ -1,0 +1,1 @@
+ALTER TABLE `courses` ADD `unarchived_at` integer;

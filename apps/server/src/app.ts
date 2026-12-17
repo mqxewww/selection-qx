@@ -1,9 +1,8 @@
-import { dirname, join } from "node:path";
 import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { logger as requestLogger } from "hono/logger";
-import { config } from "~server/config";
+import { uploadsDir as defaultUploadsDir } from "~server/config";
 import type { Db } from "~server/db";
 import { logger } from "~server/logger";
 import { applicationsRoute } from "~server/modules/applications/applications.route";
@@ -11,6 +10,7 @@ import { authRoute, signInRoute } from "~server/modules/auth/auth.route";
 import { requireSession } from "~server/modules/auth/session";
 import { coursesRoute } from "~server/modules/courses/courses.route";
 import { criteriaRoute } from "~server/modules/criteria/criteria.route";
+import { trashRoute } from "~server/modules/trash/trash.route";
 import { usersRoute } from "~server/modules/users/users.route";
 import type { PublicUser } from "~server/modules/users/users.service";
 
@@ -23,7 +23,7 @@ export type AppEnv = {
 export type ApiError = { error: { message: string } };
 
 /** Uploaded files live in `uploadsDir`, next to the database by default. */
-export function createApp(db: Db, uploadsDir = join(dirname(config.DATABASE_PATH), "uploads")) {
+export function createApp(db: Db, uploadsDir = defaultUploadsDir) {
   return (
     new Hono<AppEnv>()
       .basePath("/api")
@@ -53,6 +53,7 @@ export function createApp(db: Db, uploadsDir = join(dirname(config.DATABASE_PATH
       .route("/courses", coursesRoute)
       .route("/courses/:courseId/criteria", criteriaRoute)
       .route("/courses/:courseId/applications", applicationsRoute)
+      .route("/trash", trashRoute)
   );
 }
 
