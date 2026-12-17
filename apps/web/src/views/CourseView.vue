@@ -23,6 +23,7 @@
   const tabs = [
     { to: `/courses/${id}`, label: "Présentation" },
     { to: `/courses/${id}/criteria`, label: "Critères" },
+    { to: `/courses/${id}/applications`, label: "Candidatures" },
   ];
 </script>
 
@@ -50,13 +51,15 @@
           <RouterLink
             v-for="tab in tabs"
             :key="tab.to"
-            v-slot="{ href, navigate, isExactActive }"
+            v-slot="{ href, navigate, isActive, isExactActive }"
             :to="tab.to"
             custom
           >
             <a
               :href
-              :aria-current="isExactActive ? 'page' : undefined"
+              :aria-current="
+                (tab.to === `/courses/${id}` ? isExactActive : isActive) ? 'page' : undefined
+              "
               class="inline-flex h-8 items-center rounded-sm px-3 font-medium text-ink-muted hover:text-ink aria-[current=page]:bg-surface-raised aria-[current=page]:text-ink-strong aria-[current=page]:ring-1 aria-[current=page]:ring-hairline"
               @click="navigate"
             >

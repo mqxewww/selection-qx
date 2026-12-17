@@ -32,6 +32,19 @@ export const router = createRouter({
           children: [
             { path: "", component: () => import("~web/views/CourseOverviewView.vue") },
             { path: "criteria", component: () => import("~web/views/CourseCriteriaView.vue") },
+            {
+              path: "applications",
+              component: () => import("~web/views/CourseApplicationsView.vue"),
+            },
+            {
+              path: "applications/new",
+              component: () => import("~web/views/ApplicationView.vue"),
+              meta: { roles: ["admin", "evaluator"] },
+            },
+            {
+              path: "applications/:applicationId",
+              component: () => import("~web/views/ApplicationView.vue"),
+            },
           ],
         },
       ],

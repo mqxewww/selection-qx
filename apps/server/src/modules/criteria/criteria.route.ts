@@ -1,8 +1,7 @@
-import { and, asc, eq, isNull, max, notInArray, type SQL } from "drizzle-orm";
+import { and, eq, max, notInArray } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "~server/app";
-import type { Db } from "~server/db";
 import { criteria, marks } from "~server/db/schema";
 import { requireRole } from "~server/modules/auth/session";
 import { findCourse, findWritableCourse } from "~server/modules/courses/courses.service";
@@ -12,46 +11,10 @@ import {
   criterionInput,
   criterionParam,
 } from "~server/modules/criteria/criteria.schema";
+import { activeIn, findCriterion, listCriteria } from "~server/modules/criteria/criteria.service";
 import { validate } from "~server/validate";
 
 const canManage = requireRole("admin", "secretariat");
-
-const activeIn = (courseId: number) =>
-  and(eq(criteria.courseId, courseId), isNull(criteria.deletedAt));
-
-/** Criteria matching `where`, in order, each with its marks in order. */
-function listCriteria(db: Db, where: SQL | undefined) {
-  const items = db
-    .select({ id: criteria.id, title: criteria.title })
-    .from(criteria)
-    .where(where)
-    .orderBy(asc(criteria.position), asc(criteria.id))
-    .all();
-  const markRows = db
-    .select({
-      id: marks.id,
-      criterionId: marks.criterionId,
-      label: marks.label,
-      value: marks.value,
-    })
-    .from(marks)
-    .innerJoin(criteria, eq(marks.criterionId, criteria.id))
-    .where(where)
-    .orderBy(asc(marks.position))
-    .all();
-  return items.map((criterion) => ({
-    ...criterion,
-    marks: markRows
-      .filter((mark) => mark.criterionId === criterion.id)
-      .map(({ criterionId: _, ...mark }) => mark),
-  }));
-}
-
-function findCriterion(db: Db, courseId: number, criterionId: number) {
-  const [criterion] = listCriteria(db, and(activeIn(courseId), eq(criteria.id, criterionId)));
-  if (!criterion) throw new HTTPException(404, { message: "Critère introuvable." });
-  return criterion;
-}
 
 export const criteriaRoute = new Hono<AppEnv>()
   .get("/", validate("param", courseParam), (c) => {
