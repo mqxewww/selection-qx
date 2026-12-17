@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import { ChevronLeft, ChevronRight, GraduationCap, Plus } from "@lucide/vue";
-  import { parseResponse } from "hono/client";
+  import { type InferResponseType, parseResponse } from "hono/client";
   import { computed, ref, watch } from "vue";
   import { useRoute, useRouter } from "vue-router";
   import BaseButton from "~web/components/BaseButton.vue";
@@ -21,7 +21,7 @@
 
   // In the URL, so going back from a course returns to the same page.
   const page = computed(() => Number(route.query.page) || 1);
-  const list = ref<{ items: Course[]; pageCount: number }>();
+  const list = ref<InferResponseType<typeof client.api.courses.$get, 200>>();
 
   async function load() {
     list.value = await run(() =>

@@ -1,9 +1,9 @@
 import { join } from "node:path";
-import { and, desc, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "~server/app";
-import { courses } from "~server/db/schema";
+import { applications, courses } from "~server/db/schema";
 import { requireRole } from "~server/modules/auth/session";
 import { courseInput, courseListQuery } from "~server/modules/courses/courses.schema";
 import {
@@ -26,7 +26,13 @@ export const coursesRoute = new Hono<AppEnv>()
     const { page } = c.req.valid("query");
     const current = and(isNull(courses.deletedAt), isNull(courses.archivedAt));
     const items = c.var.db
-      .select(courseColumns)
+      .select({
+        ...courseColumns,
+        applicationCount: c.var.db.$count(
+          applications,
+          and(eq(applications.courseId, courses.id), isNull(applications.deletedAt)),
+        ),
+      })
       .from(courses)
       .where(current)
       .orderBy(desc(courses.periodStart), desc(courses.id))
