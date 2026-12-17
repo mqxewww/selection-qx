@@ -1,3 +1,4 @@
+import { dirname, join } from "node:path";
 import { z } from "zod";
 
 const configSchema = z.object({
@@ -14,3 +15,6 @@ if (!parsed.success) {
 }
 
 export const config = parsed.data;
+
+/** Uploaded files, next to the database. */
+export const uploadsDir = join(dirname(config.DATABASE_PATH), "uploads");

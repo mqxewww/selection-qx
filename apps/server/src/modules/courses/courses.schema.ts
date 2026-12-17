@@ -18,4 +18,7 @@ export const courseInput = z
     path: ["periodEnd"],
   });
 
-export const courseListQuery = z.object({ page: z.coerce.number().int().positive().default(1) });
+export const courseListQuery = z.object({
+  page: z.coerce.number().int().positive().default(1),
+  archived: z.stringbool().default(false),
+});

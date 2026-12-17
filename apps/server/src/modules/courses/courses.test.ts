@@ -136,6 +136,33 @@ describe("courses", () => {
     expect((await send("GET", `/api/courses/${id}`)).status).toBe(200);
   });
 
+  test("are archived and unarchived by hand, by admins and the secretariat", async () => {
+    const { id } = await create();
+    const evaluator = signedInAs(db, "evaluator").headers;
+    expect((await send("POST", `/api/courses/${id}/archive`, undefined, evaluator)).status).toBe(
+      403,
+    );
+
+    const archived = await send("POST", `/api/courses/${id}/archive`);
+    expect(archived.status).toBe(200);
+    expect(((await archived.json()) as Course).archivedAt).not.toBeNull();
+    const list = async (query: string) =>
+      ((await (await send("GET", `/api/courses${query}`)).json()) as { items: Course[] }).items;
+    expect(await list("")).toEqual([]);
+    expect((await list("?archived=true")).map((course) => course.id)).toEqual([id]);
+    expect((await send("PUT", `/api/courses/${id}`, fields)).status).toBe(409);
+
+    const unarchived = await send("DELETE", `/api/courses/${id}/archive`);
+    expect(((await unarchived.json()) as Course).archivedAt).toBeNull();
+    expect(db.select().from(courses).where(eq(courses.id, id)).get()?.unarchivedAt).not.toBeNull();
+    expect((await list("")).map((course) => course.id)).toEqual([id]);
+    expect((await send("DELETE", `/api/courses/${id}/archive`, undefined, evaluator)).status).toBe(
+      403,
+    );
+    await send("DELETE", `/api/courses/${id}`);
+    expect((await send("POST", `/api/courses/${id}/archive`)).status).toBe(404);
+  });
+
   test("are moved to the trash on delete", async () => {
     const { id } = await create();
 

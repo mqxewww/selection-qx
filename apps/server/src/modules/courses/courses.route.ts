@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "~server/app";
@@ -23,8 +23,11 @@ const canManage = requireRole("admin", "secretariat");
 
 export const coursesRoute = new Hono<AppEnv>()
   .get("/", validate("query", courseListQuery), async (c) => {
-    const { page } = c.req.valid("query");
-    const current = and(isNull(courses.deletedAt), isNull(courses.archivedAt));
+    const { page, archived } = c.req.valid("query");
+    const current = and(
+      isNull(courses.deletedAt),
+      archived ? isNotNull(courses.archivedAt) : isNull(courses.archivedAt),
+    );
     const items = c.var.db
       .select({
         ...courseColumns,
@@ -86,6 +89,24 @@ export const coursesRoute = new Hono<AppEnv>()
     });
     if (file) await removeImage(uploadsDir, previous.image);
     return c.json(course);
+  })
+  .post("/:id/archive", canManage, validate("param", idParam), (c) => {
+    const course = c.var.db
+      .update(courses)
+      .set({ archivedAt: new Date() })
+      .where(and(existing(c.req.valid("param").id), isNull(courses.archivedAt)))
+      .returning(courseColumns)
+      .get();
+    return c.json(course ?? findCourse(c.var.db, c.req.valid("param").id));
+  })
+  .delete("/:id/archive", canManage, validate("param", idParam), (c) => {
+    const course = c.var.db
+      .update(courses)
+      .set({ archivedAt: null, unarchivedAt: new Date() })
+      .where(and(existing(c.req.valid("param").id), isNotNull(courses.archivedAt)))
+      .returning(courseColumns)
+      .get();
+    return c.json(course ?? findCourse(c.var.db, c.req.valid("param").id));
   })
   // Moves the course to the trash: its image stays until the trash is purged.
   .delete("/:id", canManage, validate("param", idParam), (c) => {

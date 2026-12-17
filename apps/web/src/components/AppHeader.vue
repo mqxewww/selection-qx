@@ -8,9 +8,9 @@
   import { user } from "~web/domains/auth/session";
   import { client } from "~web/libs/client";
 
-  // "Corbeille" comes with its feature (4.6).
   const links = computed(() => [
     { to: "/courses", label: "Formations" },
+    { to: "/trash", label: "Corbeille" },
     ...(user.value?.role === "admin" ? [{ to: "/accounts", label: "Comptes" }] : []),
   ]);
   const menuOpen = ref(false);

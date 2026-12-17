@@ -16,6 +16,8 @@ export const courses = sqliteTable(
     image: text(),
     createdAt: integer("created_at", { mode: "timestamp" }).notNull().default(sql`(unixepoch())`),
     archivedAt: integer("archived_at", { mode: "timestamp" }),
+    // Last unarchiving by hand: a course unarchived after its end date is not archived again.
+    unarchivedAt: integer("unarchived_at", { mode: "timestamp" }),
     deletedAt: integer("deleted_at", { mode: "timestamp" }),
     deletedBy: integer("deleted_by").references(() => users.id),
   },

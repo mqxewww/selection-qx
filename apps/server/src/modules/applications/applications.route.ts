@@ -17,7 +17,7 @@ import {
   saveMarks,
 } from "~server/modules/applications/applications.service";
 import { requireRole } from "~server/modules/auth/session";
-import { findCourse, findWritableCourse, today } from "~server/modules/courses/courses.service";
+import { findCourse, findWritableCourse, localDate } from "~server/modules/courses/courses.service";
 import { courseParam } from "~server/modules/criteria/criteria.schema";
 import { validate } from "~server/validate";
 
@@ -38,7 +38,7 @@ export const applicationsRoute = new Hono<AppEnv>()
   // Registered before `/:applicationId`, which would otherwise take "export" as an id.
   .get("/export", validate("param", courseParam), (c) => {
     const course = findCourse(c.var.db, c.req.valid("param").courseId);
-    const name = `${course.title.replace(/[\\/:*?"<>|\p{Cc}]/gu, "_")}-classement-${today()}.csv`;
+    const name = `${course.title.replace(/[\\/:*?"<>|\p{Cc}]/gu, "_")}-classement-${localDate()}.csv`;
     // `filename` is the ASCII fallback of `filename*` for old clients.
     const ascii = name.normalize("NFD").replace(/[^\x20-\x7e]/g, "");
     return c.body(rankingCsv(c.var.db, course), 200, {

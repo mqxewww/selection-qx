@@ -1,6 +1,6 @@
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import type { Db } from "~server/db";
 import { courses } from "~server/db/schema";
@@ -16,14 +16,43 @@ export const courseColumns = {
   archivedAt: courses.archivedAt,
 };
 
-/** Today's date in the server's time zone, as `YYYY-MM-DD` like the course period. */
-export function today() {
-  const now = new Date();
+/** The date in the server's time zone, as `YYYY-MM-DD` like the course period. */
+export function localDate(date = new Date()) {
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 export const existing = (id: number) => and(eq(courses.id, id), isNull(courses.deletedAt));
+
+/**
+ * Archives the courses whose end date has passed, except those unarchived by hand after their end
+ * date.
+ */
+export function archiveEndedCourses(db: Db, now = new Date()) {
+  const ended = db
+    .select({ id: courses.id, periodEnd: courses.periodEnd, unarchivedAt: courses.unarchivedAt })
+    .from(courses)
+    .where(
+      and(
+        isNull(courses.deletedAt),
+        isNull(courses.archivedAt),
+        lt(courses.periodEnd, localDate(now)),
+      ),
+    )
+    .all()
+    .filter((course) => !course.unarchivedAt || localDate(course.unarchivedAt) <= course.periodEnd);
+  if (ended.length) {
+    db.update(courses)
+      .set({ archivedAt: now })
+      .where(
+        inArray(
+          courses.id,
+          ended.map((course) => course.id),
+        ),
+      )
+      .run();
+  }
+}
 
 /** The course, unless it is missing or in the trash. */
 export function findCourse(db: Db, id: number) {

@@ -1,4 +1,5 @@
-import { like } from "drizzle-orm";
+import { like, sql } from "drizzle-orm";
+import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { Db } from "~server/db";
 import { users } from "~server/db/schema";
 import type { UserInput } from "~server/modules/users/users.schema";
@@ -14,6 +15,10 @@ export const publicUserColumns = {
   mustChangePassword: users.mustChangePassword,
 };
 export type PublicUser = Pick<typeof users.$inferSelect, keyof typeof publicUserColumns>;
+
+/** "First Last", in SQL, for a users table or one of its aliases. */
+export const fullName = (table: { firstName: SQLiteColumn; lastName: SQLiteColumn }) =>
+  sql<string>`${table.firstName} || ' ' || ${table.lastName}`;
 
 const letters = (name: string) =>
   name

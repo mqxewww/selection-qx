@@ -1,10 +1,11 @@
-import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
-import { alias, type SQLiteColumn } from "drizzle-orm/sqlite-core";
+import { and, asc, eq, inArray, isNull, type SQL } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
 import { HTTPException } from "hono/http-exception";
 import type { Db } from "~server/db";
 import { applicationMarks, applications, users } from "~server/db/schema";
 import type { ApplicationInput } from "~server/modules/applications/applications.schema";
 import { activeIn, listCriteria } from "~server/modules/criteria/criteria.service";
+import { fullName } from "~server/modules/users/users.service";
 
 /** A grid lock not renewed for this long is free again. */
 export const LOCK_TTL_MS = 2 * 60 * 1000;
@@ -143,9 +144,6 @@ export function rankingCsv(db: Db, course: RankedCourse) {
   });
   return `﻿${[header, ...rows].map((row) => row.map(csvCell).join(";")).join("\r\n")}\r\n`;
 }
-
-const fullName = (table: { firstName: SQLiteColumn; lastName: SQLiteColumn }) =>
-  sql<string>`${table.firstName} || ' ' || ${table.lastName}`;
 
 /** One grid with its selected marks, score, authors and current lock (null when free). */
 export function findApplication(db: Db, courseId: number, id: number) {
