@@ -13,6 +13,11 @@ export const canEditGrids = computed(
   () => user.value?.role === "admin" || user.value?.role === "evaluator",
 );
 
+export const outcomes = {
+  accepted: { label: "Acceptée", tone: "success" },
+  waiting: { label: "Liste d'attente", tone: "warning" },
+} as const;
+
 /** Well under the server's 2 minutes, so a late renewal does not lose the lock. */
 export const LOCK_RENEW_MS = 30 * 1000;
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import { ClipboardList, Plus, Search } from "@lucide/vue";
+  import { ClipboardList, Download, Plus, Search } from "@lucide/vue";
   import { parseResponse } from "hono/client";
   import { computed, onMounted, ref } from "vue";
   import BaseBadge from "~web/components/BaseBadge.vue";
@@ -11,23 +11,32 @@
   import BaseSkeleton from "~web/components/BaseSkeleton.vue";
   import BaseTable from "~web/components/BaseTable.vue";
   import { useApi } from "~web/composables/useApi";
-  import { type ApplicationSummary, canEditGrids } from "~web/domains/applications/application";
-  import type { Course } from "~web/domains/courses/course";
+  import { useToast } from "~web/composables/useToast";
+  import {
+    type ApplicationSummary,
+    canEditGrids,
+    outcomes,
+  } from "~web/domains/applications/application";
+  import { type Course, formatCapacity } from "~web/domains/courses/course";
+  import type { Criterion } from "~web/domains/criteria/criterion";
   import { client } from "~web/libs/client";
 
   const course = defineModel<Course>("course", { required: true });
   const base = `/courses/${course.value.id}/applications`;
+  const param = { courseId: String(course.value.id) };
+  const api = client.api.courses[":courseId"];
   const editable = computed(() => canEditGrids.value && !course.value.archivedAt);
+  const toast = useToast();
 
   const { error, run } = useApi();
   const applications = ref<ApplicationSummary[]>();
+  const criteria = ref<Criterion[]>([]);
   onMounted(async () => {
-    applications.value = await run(() =>
-      parseResponse(
-        client.api.courses[":courseId"].applications.$get({
-          param: { courseId: String(course.value.id) },
-        }),
-      ),
+    [applications.value, criteria.value] = await run(() =>
+      Promise.all([
+        parseResponse(api.applications.$get({ param })),
+        parseResponse(api.criteria.$get({ param })),
+      ]),
     );
   });
 
@@ -35,15 +44,15 @@
   const byName: Compare = (a, b) =>
     a.lastName.localeCompare(b.lastName, "fr") || a.firstName.localeCompare(b.firstName, "fr");
   const sorts = {
-    // Incomplete grids, without a score, come last.
-    score: {
-      label: "score",
-      compare: (a, b) => (b.score ?? -Infinity) - (a.score ?? -Infinity) || byName(a, b),
+    // Incomplete grids have no rank: by name among themselves.
+    rank: {
+      label: "rang",
+      compare: (a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || byName(a, b),
     },
     name: { label: "nom", compare: byName },
     number: { label: "numéro", compare: (a, b) => a.number - b.number },
   } satisfies Record<string, { label: string; compare: Compare }>;
-  const sort = ref<keyof typeof sorts>("score");
+  const sort = ref<keyof typeof sorts>("rank");
   const search = ref("");
 
   const normalize = (text: string) =>
@@ -57,6 +66,44 @@
       .filter((a) => normalize(`${a.number} ${a.lastName} ${a.firstName}`).includes(query))
       .sort(sorts[sort.value].compare);
   });
+  const ranked = computed(() => shown.value.filter((a) => a.rank !== null));
+  const incomplete = computed(() => shown.value.filter((a) => a.rank === null));
+
+  // On every application, not only the searched ones.
+  const accepted = computed(
+    () => applications.value?.filter((a) => a.outcome === "accepted").length ?? 0,
+  );
+  const waiting = computed(
+    () => applications.value?.filter((a) => a.outcome === "waiting").length ?? 0,
+  );
+  const exceededBy = computed(() => accepted.value - course.value.capacity);
+
+  const missingTitles = (application: ApplicationSummary) =>
+    criteria.value
+      .filter((criterion) => application.missing.includes(criterion.id))
+      .map((criterion) => criterion.title)
+      .join(", ");
+
+  const { loading: exporting, error: exportError, run: runExport } = useApi();
+  async function exportCsv() {
+    try {
+      const res = await runExport(async () => {
+        const res = await api.applications.export.$get({ param });
+        // Throws the server's error.
+        if (!res.ok) await parseResponse(res);
+        return res;
+      });
+      const name = /filename\*=UTF-8''(.+)$/.exec(res.headers.get("Content-Disposition") ?? "");
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(await res.blob());
+      link.download = name?.[1] ? decodeURIComponent(name[1]) : "classement.csv";
+      link.click();
+      // Later, as FileSaver.js does: some browsers cancel a download whose URL is revoked at once.
+      setTimeout(() => URL.revokeObjectURL(link.href), 40_000);
+    } catch {
+      if (exportError.value) toast.error(exportError.value);
+    }
+  }
 </script>
 
 <template>
@@ -81,11 +128,21 @@
           Trier par {{ option.label }}
         </option>
       </BaseSelect>
-      <RouterLink v-if="editable" v-slot="{ navigate }" :to="`${base}/new`" custom>
-        <BaseButton variant="primary" class="sm:ml-auto" @click="navigate">
-          <Plus />Nouvelle candidature
+      <div class="flex gap-3 sm:ml-auto">
+        <BaseButton
+          v-if="applications.length"
+          variant="outline"
+          :loading="exporting"
+          @click="exportCsv"
+        >
+          <Download />Exporter en CSV
         </BaseButton>
-      </RouterLink>
+        <RouterLink v-if="editable" v-slot="{ navigate }" :to="`${base}/new`" custom>
+          <BaseButton variant="primary" @click="navigate">
+            <Plus />Nouvelle candidature
+          </BaseButton>
+        </RouterLink>
+      </div>
     </div>
 
     <BaseCard v-if="!applications.length">
@@ -99,34 +156,83 @@
         "
       />
     </BaseCard>
-    <p v-else-if="!shown.length" class="text-ink-muted">
-      Aucune candidature ne correspond à « {{ search }} ».
-    </p>
-    <BaseTable v-else>
-      <thead>
-        <tr>
-          <th scope="col" class="text-right">N°</th>
-          <th scope="col">Candidat</th>
-          <th scope="col" class="text-right">Score</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="application in shown" :key="application.id">
-          <td class="w-16 text-right tabular-nums max-sm:hidden">{{ application.number }}</td>
-          <td>
-            <RouterLink
-              :to="`${base}/${application.id}`"
-              class="font-medium text-ink-strong hover:underline"
-            >
-              {{ application.lastName }} {{ application.firstName }}
-            </RouterLink>
-          </td>
-          <td class="text-right tabular-nums">
-            <BaseBadge v-if="application.score === null">À compléter</BaseBadge>
-            <template v-else>{{ application.score }}</template>
-          </td>
-        </tr>
-      </tbody>
-    </BaseTable>
+    <template v-else>
+      <p class="text-ink-muted tabular-nums">
+        {{ accepted }} acceptée{{ accepted > 1 ? "s" : "" }} pour {{ formatCapacity(course) }} ·
+        {{ waiting }} en liste d'attente
+      </p>
+      <BaseCallout v-if="exceededBy > 0" tone="warning">
+        Capacité dépassée de {{ exceededBy }} : les candidatures à égalité au dernier rang retenu
+        sont toutes acceptées.
+      </BaseCallout>
+
+      <p v-if="!shown.length" class="text-ink-muted">
+        Aucune candidature ne correspond à « {{ search }} ».
+      </p>
+      <BaseTable v-if="ranked.length">
+        <thead>
+          <tr>
+            <th scope="col" class="text-right">Rang</th>
+            <th scope="col" class="text-right">N°</th>
+            <th scope="col">Candidat</th>
+            <th scope="col" class="text-right">Score</th>
+            <th scope="col">Résultat</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="application in ranked" :key="application.id">
+            <td class="w-16 text-right tabular-nums">{{ application.rank }}</td>
+            <td class="w-16 text-right tabular-nums max-sm:hidden">{{ application.number }}</td>
+            <td class="max-sm:flex-1">
+              <RouterLink
+                :to="`${base}/${application.id}`"
+                class="font-medium text-ink-strong hover:underline"
+              >
+                {{ application.lastName }} {{ application.firstName }}
+              </RouterLink>
+            </td>
+            <td class="text-right tabular-nums max-sm:hidden">{{ application.score }}</td>
+            <td class="w-36">
+              <BaseBadge v-if="application.outcome" :tone="outcomes[application.outcome].tone">
+                {{ outcomes[application.outcome].label }}
+              </BaseBadge>
+            </td>
+          </tr>
+        </tbody>
+      </BaseTable>
+
+      <section v-if="incomplete.length" class="flex flex-col gap-3" aria-labelledby="incomplete">
+        <h2 id="incomplete" class="text-card-title text-ink-strong">
+          À compléter
+          <span class="text-ink-muted tabular-nums">({{ incomplete.length }})</span>
+        </h2>
+        <p class="text-ink-muted">
+          Ces grilles ne sont pas classées tant qu'un critère n'a pas de note.
+        </p>
+        <BaseTable>
+          <thead>
+            <tr>
+              <th scope="col" class="text-right">N°</th>
+              <th scope="col">Candidat</th>
+              <th scope="col">Critères sans note</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="application in incomplete" :key="application.id">
+              <td class="w-16 text-right tabular-nums max-sm:hidden">{{ application.number }}</td>
+              <td>
+                <RouterLink
+                  :to="`${base}/${application.id}`"
+                  class="font-medium text-ink-strong hover:underline"
+                >
+                  {{ application.lastName }} {{ application.firstName }}
+                </RouterLink>
+              </td>
+              <td class="text-ink-muted max-sm:w-full">{{ missingTitles(application) }}</td>
+            </tr>
+          </tbody>
+        </BaseTable>
+      </section>
+    </template>
   </div>
 </template>
