@@ -16,6 +16,13 @@ export const courseColumns = {
   archivedAt: courses.archivedAt,
 };
 
+/** Today's date in the server's time zone, as `YYYY-MM-DD` like the course period. */
+export function today() {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 export const existing = (id: number) => and(eq(courses.id, id), isNull(courses.deletedAt));
 
 /** The course, unless it is missing or in the trash. */

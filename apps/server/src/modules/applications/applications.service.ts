@@ -51,11 +51,17 @@ function selections(db: Db, where: SQL | undefined) {
   return byApplication;
 }
 
-/** The course's applications by number, each with its score and missing criteria. */
-export function listApplications(db: Db, courseId: number) {
-  const criteria = listCriteria(db, activeIn(courseId));
-  const selected = selections(db, eq(applications.courseId, courseId));
-  return db
+type RankedCourse = { id: number; capacity: number };
+
+/**
+ * The course's applications by number, each with its score, missing criteria, rank and outcome.
+ * Complete grids are ranked by score, equal scores sharing a rank (1, 2, 2, 4); those ranked within
+ * the capacity are accepted, ties at the limit included. Incomplete grids have neither.
+ */
+export function listApplications(db: Db, course: RankedCourse) {
+  const criteria = listCriteria(db, activeIn(course.id));
+  const selected = selections(db, eq(applications.courseId, course.id));
+  const graded = db
     .select({
       id: applications.id,
       number: applications.number,
@@ -63,13 +69,79 @@ export function listApplications(db: Db, courseId: number) {
       firstName: applications.firstName,
     })
     .from(applications)
-    .where(and(eq(applications.courseId, courseId), isNull(applications.deletedAt)))
+    .where(and(eq(applications.courseId, course.id), isNull(applications.deletedAt)))
     .orderBy(asc(applications.number))
     .all()
     .map((application) => ({
       ...application,
       ...grade(criteria, selected.get(application.id) ?? new Map()),
     }));
+  const scores = graded.flatMap(({ score }) => (score === null ? [] : [score]));
+  return graded.map((application) => {
+    const { score } = application;
+    if (score === null) return { ...application, rank: null, outcome: null };
+    const rank = 1 + scores.filter((other) => other > score).length;
+    const outcome = rank <= course.capacity ? ("accepted" as const) : ("waiting" as const);
+    return { ...application, rank, outcome };
+  });
+}
+
+/** A CSV cell for French Excel: `;` separated, quoted when needed. */
+function csvCell(value: string | number | null) {
+  if (typeof value !== "string") return value === null ? "" : String(value);
+  // Excel runs a text cell starting with one of these as a formula.
+  const text = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return /[;"\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+const outcomeLabels = { accepted: "Acceptée", waiting: "Liste d'attente" };
+
+/**
+ * The ranking as CSV, UTF-8 with BOM: ranked grids by rank then name, then incomplete grids by
+ * number, without rank or outcome.
+ */
+export function rankingCsv(db: Db, course: RankedCourse) {
+  const criteria = listCriteria(db, activeIn(course.id));
+  const selected = selections(db, eq(applications.courseId, course.id));
+  const comments = new Map(
+    db
+      .select({ id: applications.id, comment: applications.comment })
+      .from(applications)
+      .where(eq(applications.courseId, course.id))
+      .all()
+      .map(({ id, comment }) => [id, comment]),
+  );
+  const byName = (a: { lastName: string; firstName: string }, b: typeof a) =>
+    a.lastName.localeCompare(b.lastName, "fr") || a.firstName.localeCompare(b.firstName, "fr");
+  const all = listApplications(db, course);
+  const items = [
+    ...all
+      .filter((application) => application.rank !== null)
+      .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0) || byName(a, b)),
+    // Already by number.
+    ...all.filter((application) => application.rank === null),
+  ];
+
+  const header = ["Rang", "Résultat", "N°", "Nom", "Prénom"]
+    .concat(criteria.map((criterion) => criterion.title))
+    .concat(["Score", "Commentaire"]);
+  const rows = items.map((application) => {
+    const selection = selected.get(application.id);
+    return [
+      application.rank,
+      application.outcome && outcomeLabels[application.outcome],
+      application.number,
+      application.lastName,
+      application.firstName,
+      ...criteria.map(({ id, marks }) => {
+        const mark = marks.find((mark) => mark.id === selection?.get(id));
+        return mark ? `${mark.label} (${mark.value})` : null;
+      }),
+      application.score,
+      comments.get(application.id) ?? "",
+    ];
+  });
+  return `﻿${[header, ...rows].map((row) => row.map(csvCell).join(";")).join("\r\n")}\r\n`;
 }
 
 const fullName = (table: { firstName: SQLiteColumn; lastName: SQLiteColumn }) =>

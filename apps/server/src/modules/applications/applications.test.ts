@@ -18,6 +18,8 @@ type Application = {
   marks: { criterionId: number; markId: number }[];
   score: number | null;
   missing: number[];
+  rank?: number | null;
+  outcome?: string | null;
   lock: { userId: number; name: string } | null;
 };
 
@@ -322,4 +324,83 @@ test("a criterion of another course cannot be marked", async () => {
   const body = input([pick(own, 0), pick(motivation, 0)]);
 
   expect((await request("POST", "/applications", body)).status).toBe(400);
+});
+
+describe("ranking", () => {
+  test("ranks complete grids by score, ties sharing a rank, and accepts within the capacity", async () => {
+    db.update(courses).set({ capacity: 2 }).where(eq(courses.id, courseId)).run();
+    await create(input([pick(motivation, 2), pick(file, 1)])); // 14
+    await create(input([pick(motivation, 1), pick(file, 1)])); // 7
+    await create(input([pick(motivation, 1), pick(file, 1)])); // 7
+    await create(input([pick(motivation, 0), pick(file, 0)])); // -3
+    await create(input([pick(motivation, 0)])); // incomplete
+
+    const ranking = (await list()).map(({ number, rank, outcome }) => ({ number, rank, outcome }));
+    // The tie at the limit is accepted: 3 accepted for 2 places.
+    expect(ranking).toEqual([
+      { number: 1, rank: 1, outcome: "accepted" },
+      { number: 2, rank: 2, outcome: "accepted" },
+      { number: 3, rank: 2, outcome: "accepted" },
+      { number: 4, rank: 4, outcome: "waiting" },
+      { number: 5, rank: null, outcome: null },
+    ]);
+  });
+});
+
+describe("export", () => {
+  async function exported() {
+    const res = await request(
+      "GET",
+      "/applications/export",
+      undefined,
+      signedInAs(db, "secretariat").headers,
+    );
+    return { res, bytes: new Uint8Array(await res.arrayBuffer()) };
+  }
+
+  test("is a CSV for French Excel: BOM, `;`, ranked grids then incomplete ones", async () => {
+    const named = (
+      lastName: string,
+      firstName: string,
+      marks: ReturnType<typeof pick>[],
+      comment = "",
+    ) => ({
+      ...input(marks),
+      lastName,
+      firstName,
+      comment,
+    });
+    await create(named("Durand", "Paul", [pick(motivation, 1)]));
+    await create(
+      named("Petit", "Zoé", [pick(motivation, 1), pick(file, 1)], 'Dit "très motivée"; à revoir'),
+    );
+    await create(named("=HYPERLINK(1)", "Max", [pick(motivation, 2), pick(file, 0)]));
+    await create(named("Bernard", "Léa", [pick(motivation, 1), pick(file, 1)]));
+
+    const { res, bytes } = await exported();
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toBe("text/csv; charset=utf-8");
+    const date = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    expect(res.headers.get("Content-Disposition")).toBe(
+      `attachment; filename="BTS SIO-classement-${day}.csv"; filename*=UTF-8''BTS%20SIO-classement-${day}.csv`,
+    );
+    expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    expect(new TextDecoder().decode(bytes).split("\r\n")).toEqual([
+      "Rang;Résultat;N°;Nom;Prénom;Motivation;Dossier;Score;Commentaire",
+      "1;Acceptée;3;'=HYPERLINK(1);Max;N9 (9);N0 (0);9;",
+      "2;Acceptée;4;Bernard;Léa;N2 (2);N5 (5);7;",
+      '2;Acceptée;2;Petit;Zoé;N2 (2);N5 (5);7;"Dit ""très motivée""; à revoir"',
+      ";;1;Durand;Paul;N2 (2);;;",
+      "",
+    ]);
+  });
+
+  test("is available on an archived course, not on a deleted one", async () => {
+    db.update(courses).set({ archivedAt: new Date() }).where(eq(courses.id, courseId)).run();
+    expect((await exported()).res.status).toBe(200);
+    db.update(courses).set({ deletedAt: new Date() }).where(eq(courses.id, courseId)).run();
+    expect((await exported()).res.status).toBe(404);
+  });
 });

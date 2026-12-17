@@ -13,10 +13,11 @@ import {
   LOCK_TTL_MS,
   listApplications,
   lockRefusal,
+  rankingCsv,
   saveMarks,
 } from "~server/modules/applications/applications.service";
 import { requireRole } from "~server/modules/auth/session";
-import { findCourse, findWritableCourse } from "~server/modules/courses/courses.service";
+import { findCourse, findWritableCourse, today } from "~server/modules/courses/courses.service";
 import { courseParam } from "~server/modules/criteria/criteria.schema";
 import { validate } from "~server/validate";
 
@@ -31,9 +32,19 @@ const unlocked = { lockedBy: null, lockedAt: null };
 
 export const applicationsRoute = new Hono<AppEnv>()
   .get("/", validate("param", courseParam), (c) => {
-    const { courseId } = c.req.valid("param");
-    findCourse(c.var.db, courseId);
-    return c.json(listApplications(c.var.db, courseId));
+    const course = findCourse(c.var.db, c.req.valid("param").courseId);
+    return c.json(listApplications(c.var.db, course));
+  })
+  // Registered before `/:applicationId`, which would otherwise take "export" as an id.
+  .get("/export", validate("param", courseParam), (c) => {
+    const course = findCourse(c.var.db, c.req.valid("param").courseId);
+    const name = `${course.title.replace(/[\\/:*?"<>|\p{Cc}]/gu, "_")}-classement-${today()}.csv`;
+    // `filename` is the ASCII fallback of `filename*` for old clients.
+    const ascii = name.normalize("NFD").replace(/[^\x20-\x7e]/g, "");
+    return c.body(rankingCsv(c.var.db, course), 200, {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`,
+    });
   })
   .get("/:applicationId", validate("param", applicationParam), (c) => {
     const { courseId, applicationId } = c.req.valid("param");
