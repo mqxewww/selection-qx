@@ -45,5 +45,15 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["CHANGELOG.md"],
+      "markdown": {
+        "formatter": {
+          "enabled": false
+        }
+      }
+    }
+  ]
 }
