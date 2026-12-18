@@ -5,7 +5,8 @@
     ".": {
       "release-type": "node",
       "include-component-in-tag": false,
-      "pull-request-header": " "
+      "pull-request-header": " ",
+      "pull-request-title-pattern": "chore: release ${version}"
     }
   }
 }
