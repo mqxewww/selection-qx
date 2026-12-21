@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { GraduationCap } from "@lucide/vue";
   import type { Course } from "~web/domains/courses/course";
 
   const { course } = defineProps<{ course: Course }>();
@@ -12,5 +13,7 @@
     alt=""
     class="aspect-video w-full object-cover"
   />
-  <div v-else class="aspect-video w-full bg-surface-raised" />
+  <div v-else class="flex aspect-video w-full items-center justify-center bg-primary/10">
+    <GraduationCap class="size-10 text-primary" />
+  </div>
 </template>

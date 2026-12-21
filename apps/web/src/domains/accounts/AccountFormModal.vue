@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import { parseResponse } from "hono/client";
-  import { computed, reactive, watch } from "vue";
+  import { computed, reactive, useId, watch } from "vue";
   import BaseButton from "~web/components/BaseButton.vue";
   import BaseField from "~web/components/BaseField.vue";
   import BaseModal from "~web/components/BaseModal.vue";
@@ -19,6 +19,7 @@
   const form = reactive({ firstName: "", lastName: "", role: "evaluator" as Role, active: true });
   // The server refuses it too: an admin keeps their own role and stays active.
   const isSelf = computed(() => account?.id === user.value?.id);
+  const activeHelperId = useId();
 
   watch(open, (isOpen) => {
     if (!isOpen) return;
@@ -62,11 +63,11 @@
     wide
   >
     <form id="account-form" class="flex flex-col gap-6" @submit.prevent="submit">
-      <BaseField v-slot="field" label="Prénom" required>
-        <input v-bind="field" v-model="form.firstName" class="control" maxlength="100" required />
-      </BaseField>
       <BaseField v-slot="field" label="Nom" required>
         <input v-bind="field" v-model="form.lastName" class="control" maxlength="100" required />
+      </BaseField>
+      <BaseField v-slot="field" label="Prénom" required>
+        <input v-bind="field" v-model="form.firstName" class="control" maxlength="100" required />
       </BaseField>
       <BaseField
         v-slot="field"
@@ -78,18 +79,25 @@
           <option v-for="(label, role) in roleLabels" :key="role" :value="role">{{ label }}</option>
         </BaseSelect>
       </BaseField>
-      <label v-if="account" class="flex items-center gap-2">
-        <input
-          v-model="form.active"
-          type="checkbox"
-          class="size-4 accent-primary"
-          :disabled="isSelf"
-        />
-        Compte actif
-        <span v-if="!form.active" class="text-ink-muted"
-          >: la personne ne peut plus se connecter.</span
-        >
-      </label>
+      <div v-if="account" class="flex flex-col gap-1.5">
+        <label class="flex cursor-pointer items-center gap-2 has-disabled:cursor-default">
+          <input
+            v-model="form.active"
+            type="checkbox"
+            class="size-4 accent-primary"
+            :disabled="isSelf"
+            :aria-describedby="activeHelperId"
+          />
+          Compte actif
+        </label>
+        <p :id="activeHelperId" class="text-label text-ink-muted">
+          {{
+            isSelf
+              ? "Vous ne pouvez pas désactiver votre propre compte."
+              : "Décochez pour désactiver le compte. La personne ne pourra plus se connecter."
+          }}
+        </p>
+      </div>
       <p v-else class="text-ink-muted">
         L'identifiant est généré à partir du prénom et du nom, avec un code à usage unique pour la
         première connexion.
