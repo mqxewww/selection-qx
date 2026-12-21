@@ -3,6 +3,7 @@ import { HTTPException } from "hono/http-exception";
 import { type ApiError, createApp } from "~server/app";
 import { createTestDb } from "~server/db/test-db";
 import { signedInAs } from "~server/modules/auth/test-session";
+import { INVALID_REQUEST } from "~server/validate";
 
 const db = createTestDb();
 const { headers } = signedInAs(db, "evaluator");
@@ -40,6 +41,19 @@ describe("app", () => {
     const res = await app.request("/api/crash", { headers });
 
     expect(res.status).toBe(500);
-    expect(await res.json()).toEqual({ error: { message: "Erreur interne du serveur." } });
+    expect(await res.json()).toEqual({
+      error: { message: "Une erreur inattendue est survenue, veuillez réessayer." },
+    });
+  });
+
+  test("an unreadable body answers in French, not with Hono's English message", async () => {
+    const res = await app.request("/api/users", {
+      method: "POST",
+      headers: { ...signedInAs(db, "admin").headers, "Content-Type": "application/json" },
+      body: "{not json",
+    });
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: { message: INVALID_REQUEST } });
   });
 });

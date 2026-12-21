@@ -3,7 +3,10 @@ import { alias } from "drizzle-orm/sqlite-core";
 import { HTTPException } from "hono/http-exception";
 import type { Db } from "~server/db";
 import { applicationMarks, applications, users } from "~server/db/schema";
-import type { ApplicationInput } from "~server/modules/applications/applications.schema";
+import {
+  type ApplicationInput,
+  CRITERIA_CHANGED,
+} from "~server/modules/applications/applications.schema";
 import { activeIn, listCriteria } from "~server/modules/criteria/criteria.service";
 import { fullName } from "~server/modules/users/users.service";
 
@@ -195,9 +198,7 @@ export function checkMarks(db: Db, courseId: number, marks: ApplicationInput["ma
   for (const { criterionId, markId } of marks) {
     const criterion = criteria.find((criterion) => criterion.id === criterionId);
     if (!criterion?.marks.some((mark) => mark.id === markId)) {
-      throw new HTTPException(400, {
-        message: "Une note ne correspond à aucun critère de cette formation : rechargez la page.",
-      });
+      throw new HTTPException(400, { message: CRITERIA_CHANGED });
     }
   }
   return criteria;
@@ -233,7 +234,7 @@ export function lockRefusal(db: Db, courseId: number, id: number) {
   const { lock } = findApplication(db, courseId, id);
   return new HTTPException(409, {
     message: lock
-      ? `Cette grille est en cours de modification par ${lock.name}.`
-      : "Vous ne modifiez plus cette grille : rouvrez-la pour la modifier.",
+      ? `Impossible de modifier cette grille car ${lock.name} la modifie déjà.`
+      : "Impossible d'enregistrer cette grille car elle n'est plus ouverte en modification, veuillez la rouvrir.",
   });
 }

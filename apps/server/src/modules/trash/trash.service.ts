@@ -122,12 +122,12 @@ export function restore(db: Db, kind: TrashKind, id: number) {
     if (!course) throw notFound();
     if (course.deletedAt) {
       throw new HTTPException(409, {
-        message: `La formation « ${course.title} » est dans la corbeille : restaurez-la d'abord.`,
+        message: `Impossible de restaurer cet élément car la formation « ${course.title} » est dans la corbeille, veuillez d'abord la restaurer.`,
       });
     }
     if (course.archivedAt) {
       throw new HTTPException(409, {
-        message: `La formation « ${course.title} » est archivée : désarchivez-la d'abord.`,
+        message: `Impossible de restaurer cet élément car la formation « ${course.title} » est archivée, veuillez d'abord la désarchiver.`,
       });
     }
   }

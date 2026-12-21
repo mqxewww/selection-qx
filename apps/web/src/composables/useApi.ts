@@ -32,6 +32,7 @@ function errorMessage(err: unknown) {
     return body?.error?.message ?? "Le serveur a répondu par une erreur inattendue.";
   }
   // fetch rejects with a TypeError when the server cannot be reached.
-  if (err instanceof TypeError) return "Impossible de joindre le serveur.";
+  if (err instanceof TypeError)
+    return "Impossible de joindre le serveur, veuillez vérifier votre connexion et réessayer.";
   return "Une erreur inattendue est survenue.";
 }

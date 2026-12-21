@@ -9,6 +9,7 @@ import { courses } from "~server/db/schema";
 import { createTestDb } from "~server/db/test-db";
 import { signedInAs } from "~server/modules/auth/test-session";
 import { writeWithImage } from "~server/modules/courses/courses.service";
+import { INVALID_REQUEST } from "~server/validate";
 
 type Course = typeof courses.$inferSelect;
 
@@ -68,16 +69,21 @@ describe("courses", () => {
     ).toBe(201);
   });
 
-  test("are validated", async () => {
-    const invalid = [
-      { periodEnd: "2026-08-31" },
-      { periodStart: "2026-02-30" },
-      { capacity: "0" },
-      { capacity: "2.5" },
-      { title: "  " },
+  test("are validated, with a message that names the field in plain words", async () => {
+    const capacity = "La capacité doit être un nombre entier de places, entre 1 et 10 000.";
+    const invalid: [Record<string, string>, string][] = [
+      [{ periodEnd: "2026-08-31" }, "La date de fin ne peut pas précéder la date de début."],
+      [{ periodStart: "2026-02-30" }, "Indiquez une date de début valide."],
+      [{ capacity: "" }, capacity],
+      [{ capacity: "0" }, capacity],
+      [{ capacity: "2.5" }, capacity],
+      [{ capacity: "abc" }, capacity],
+      [{ title: "  " }, "Indiquez un titre."],
     ];
-    for (const values of invalid) {
-      expect((await send("POST", "/api/courses", { ...fields, ...values })).status).toBe(400);
+    for (const [values, message] of invalid) {
+      const res = await send("POST", "/api/courses", { ...fields, ...values });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: { message } });
     }
     expect(await create({ periodEnd: fields.periodStart })).toMatchObject({ capacity: 24 });
   });
@@ -175,8 +181,10 @@ describe("courses", () => {
     expect((await send("DELETE", `/api/courses/${id}`)).status).toBe(404);
   });
 
-  test("answer 400 for an invalid id", async () => {
-    expect((await send("GET", "/api/courses/abc")).status).toBe(400);
+  test("answer 400 for an invalid id, with the generic message", async () => {
+    const res = await send("GET", "/api/courses/abc");
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: { message: INVALID_REQUEST } });
   });
 });
 

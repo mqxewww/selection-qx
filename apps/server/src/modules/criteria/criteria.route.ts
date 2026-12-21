@@ -6,6 +6,7 @@ import { criteria, marks } from "~server/db/schema";
 import { requireRole } from "~server/modules/auth/session";
 import { findCourse, findWritableCourse } from "~server/modules/courses/courses.service";
 import {
+  CRITERION_CHANGED,
   courseParam,
   criteriaOrderInput,
   criterionInput,
@@ -75,7 +76,7 @@ export const criteriaRoute = new Hono<AppEnv>()
         ids.some((id) => !current.has(id))
       ) {
         throw new HTTPException(409, {
-          message: "Les critères ont changé entre-temps : rechargez la page.",
+          message: "Les critères ont changé entre-temps, veuillez recharger la page.",
         });
       }
       db.transaction((tx) => {
@@ -100,7 +101,7 @@ export const criteriaRoute = new Hono<AppEnv>()
 
       const kept = input.flatMap((mark) => (mark.id ? [mark.id] : []));
       if (kept.some((id) => !current.some((mark) => mark.id === id))) {
-        throw new HTTPException(400, { message: "Une note n'appartient pas à ce critère." });
+        throw new HTTPException(400, { message: CRITERION_CHANGED });
       }
       db.transaction((tx) => {
         tx.update(criteria).set({ title }).where(eq(criteria.id, criterionId)).run();
