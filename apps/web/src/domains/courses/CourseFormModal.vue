@@ -72,7 +72,14 @@
   >
     <form id="course-form" class="flex flex-col gap-6" @submit.prevent="submit">
       <BaseField v-slot="field" label="Titre" required>
-        <input v-bind="field" v-model="form.title" class="control" maxlength="200" required />
+        <input
+          v-bind="field"
+          v-model="form.title"
+          class="control"
+          maxlength="200"
+          required
+          data-autofocus
+        />
       </BaseField>
       <BaseField v-slot="field" label="Description" required>
         <textarea

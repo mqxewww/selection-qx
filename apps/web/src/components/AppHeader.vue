@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { KeyRound, LogOut, Menu, Moon, Sun, X } from "@lucide/vue";
   import { parseResponse } from "hono/client";
-  import { computed, ref } from "vue";
+  import { computed, ref, useTemplateRef } from "vue";
   import BaseButton from "~web/components/BaseButton.vue";
   import { useApi } from "~web/composables/useApi";
   import { useToast } from "~web/composables/useToast";
@@ -14,6 +14,12 @@
     ...(user.value?.role === "admin" ? [{ to: "/accounts", label: "Comptes" }] : []),
   ]);
   const menuOpen = ref(false);
+  const menuButton = useTemplateRef("menuButton");
+  function closeMenu() {
+    if (!menuOpen.value) return;
+    menuOpen.value = false;
+    menuButton.value?.$el.focus();
+  }
 
   const toast = useToast();
   const { loading: signingOut, error, run } = useApi();
@@ -74,6 +80,7 @@
               menuOpen = false;
               navigate($event);
             "
+            @keydown.esc="closeMenu"
           >
             {{ link.label }}
           </a>
@@ -111,6 +118,7 @@
           <Moon v-else />
         </BaseButton>
         <BaseButton
+          ref="menuButton"
           variant="ghost"
           size="icon"
           class="sm:hidden"
@@ -118,6 +126,7 @@
           aria-controls="main-nav"
           :aria-expanded="menuOpen"
           @click="menuOpen = !menuOpen"
+          @keydown.esc="closeMenu"
         >
           <X v-if="menuOpen" />
           <Menu v-else />

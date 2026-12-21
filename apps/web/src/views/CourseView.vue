@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { Archive, ArrowLeft } from "@lucide/vue";
   import { parseResponse } from "hono/client";
-  import { computed, onMounted, ref } from "vue";
+  import { computed, onMounted, ref, watchEffect } from "vue";
   import { useRoute } from "vue-router";
   import BaseBadge from "~web/components/BaseBadge.vue";
   import BaseCallout from "~web/components/BaseCallout.vue";
@@ -9,6 +9,7 @@
   import { useApi } from "~web/composables/useApi";
   import { type Course, canManageCourses } from "~web/domains/courses/course";
   import { client } from "~web/libs/client";
+  import { pageTitle } from "~web/router";
 
   const route = useRoute();
   const id = String(route.params.id);
@@ -19,6 +20,10 @@
     course.value = await run(() =>
       parseResponse(client.api.courses[":id"].$get({ param: { id } })),
     );
+  });
+  // Every page of the course, tabs and grids included, is titled after it.
+  watchEffect(() => {
+    if (course.value) document.title = pageTitle(course.value.title);
   });
 
   const tabs = [

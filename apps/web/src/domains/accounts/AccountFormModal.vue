@@ -64,7 +64,14 @@
   >
     <form id="account-form" class="flex flex-col gap-6" @submit.prevent="submit">
       <BaseField v-slot="field" label="Nom" required>
-        <input v-bind="field" v-model="form.lastName" class="control" maxlength="100" required />
+        <input
+          v-bind="field"
+          v-model="form.lastName"
+          class="control"
+          maxlength="100"
+          required
+          data-autofocus
+        />
       </BaseField>
       <BaseField v-slot="field" label="Prénom" required>
         <input v-bind="field" v-model="form.firstName" class="control" maxlength="100" required />

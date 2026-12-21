@@ -33,7 +33,7 @@
 <template>
   <!-- The transparent native input covers the zone: it opens the picker on click and accepts drops. -->
   <div
-    class="relative flex items-center gap-4 rounded-md border border-dashed border-hairline-control bg-canvas p-4 has-[[aria-invalid=true]]:border-error has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-primary"
+    class="relative flex items-center gap-4 rounded-md border border-dashed border-hairline-control bg-canvas p-4 has-[[aria-invalid=true]]:border-error has-[[aria-invalid=true]:focus-visible]:outline-error has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-primary"
     :class="{ 'border-primary bg-surface-raised': dragging }"
   >
     <img v-if="preview" :src="preview" alt="" class="aspect-video w-32 rounded-sm object-cover" />

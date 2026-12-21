@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import { parseResponse } from "hono/client";
-  import { ref } from "vue";
+  import { nextTick, ref, useTemplateRef } from "vue";
   import { useRouter } from "vue-router";
   import BaseButton from "~web/components/BaseButton.vue";
   import BaseCallout from "~web/components/BaseCallout.vue";
@@ -20,10 +20,16 @@
   const newPassword = ref("");
   const confirmation = ref("");
   const mismatch = ref(false);
+  const confirmationInput = useTemplateRef("confirmationInput");
 
   async function submit() {
     mismatch.value = newPassword.value !== confirmation.value;
-    if (mismatch.value) return;
+    if (mismatch.value) {
+      // Once the error is rendered, so the field is read with it.
+      await nextTick();
+      confirmationInput.value?.focus();
+      return;
+    }
     user.value = await run(() =>
       parseResponse(
         client.api.auth.password.$put({
@@ -95,6 +101,7 @@
         >
           <input
             v-bind="field"
+            ref="confirmationInput"
             v-model="confirmation"
             type="password"
             class="control"

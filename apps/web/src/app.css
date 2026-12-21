@@ -105,6 +105,11 @@
   :focus-visible {
     @apply outline-2 outline-primary outline-offset-2;
   }
+
+  /* A field in error keeps its error colour when focused. */
+  [aria-invalid="true"]:focus-visible {
+    @apply outline-error;
+  }
 }
 
 /* Native input, textarea, select and date input. */
