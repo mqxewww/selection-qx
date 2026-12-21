@@ -28,8 +28,9 @@ A [Bun](https://bun.com) workspaces monorepo:
 | Server  | `apps/server` | Hono, Drizzle ORM on `bun:sqlite`, Zod, pino                            |
 | Web     | `apps/web`    | Vue 3, vue-router, Tailwind CSS 4, Hono RPC client (types from the API) |
 
-The API lives under `/api`. The browser only talks to the web origin: Vite (in development) and nginx (in
-Docker) forward `/api` to the server, so there is no CORS and no API URL to configure in the web app.
+The API lives under `/api`. The browser only talks to one origin: in development Vite forwards `/api` to the
+server; in Docker the server also serves the web build. So there is no CORS and no API URL to configure in the
+web app.
 
 Tooling: Biome (lint and format), `tsc` / `vue-tsc` (types), `bun test`.
 
@@ -90,27 +91,29 @@ Run from the repository root:
 
 ## Docker
 
-Two images, built from the repository root:
-
-- `apps/server/Dockerfile`: the API, production dependencies only. The database and the uploaded images
-  live in the `/app/data` volume: back up that volume to back up the app.
-- `apps/web/Dockerfile`: the built web app served by nginx, which forwards `/api` to `API_UPSTREAM`
-  (default `http://server:3000`).
+One image, built from the `Dockerfile` at the repository root: the server, with its production dependencies,
+also serves the web build. It is based on [Docker Hardened Images](https://docs.docker.com/dhi/) (`dhi.io/bun`):
+building it needs `docker login dhi.io` with a Docker Hub account. It runs as a non-root user and has no shell.
+The database and the uploaded images live in the `/app/data` volume: back up that volume to back up the app.
 
 ```bash
 docker compose up -d --build
 ```
 
-`compose.yaml` runs both and serves the app at <http://localhost:8080>. Create the first admin with
-`docker compose exec server bun run create-admin <first-name> <last-name>`.
+`compose.yaml` serves the app at <http://localhost:8080>, in a read-only container (only the volume is
+writable) with a health check on `/api/health`. Create the first admin with
+`docker compose exec app bun src/create-admin.ts <first-name> <last-name>` (`bun run` needs a shell).
+
+Each release also publishes the image to GHCR, `ghcr.io/mqxewww/selection-qx`, tagged `x.y.z`, `x.y` and
+`latest` (`linux/amd64`).
 
 The server also runs its daily tasks, at start and then every hour: it archives the courses whose end date
 has passed, deletes for good what has been in the trash for 30 days (rows and images) and removes expired
 sessions. "Today" is the server's date: UTC in the image unless `TZ` is set.
 
 Put a TLS-terminating reverse proxy in front of it in production: the session cookie is `Secure` there.
-Failed sign-ins are limited per IP using the last `X-Forwarded-For` entry, which nginx sets: behind another
-proxy, configure nginx's `real_ip` module so that entry stays the client's address.
+Failed sign-ins are limited per IP, read from the connection: behind a reverse proxy, every client has the
+proxy's address and shares that limit.
 
 ---
 

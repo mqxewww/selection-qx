@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
 import { languageDetector } from "hono/language";
 import { logger as requestLogger } from "hono/logger";
@@ -21,6 +22,8 @@ import type { PublicUser } from "~server/modules/users/users.service";
  * on the routes mounted after it.
  */
 export type AppEnv = {
+  /** The Bun server, which knows each request's client address; absent in tests unless passed. */
+  Bindings: { requestIP?: (req: Request) => { address: string } | null };
   Variables: { db: Db; uploadsDir: string; language: Lang; user: PublicUser; sessionId: string };
 };
 
@@ -41,6 +44,15 @@ export function createApp(db: Db, uploadsDir = defaultUploadsDir) {
         }),
       )
       .use(requestLogger((message, ...rest) => logger.info([message, ...rest].join(" "))))
+      .use(
+        // A course image goes up to 5 MB, plus the other form fields.
+        bodyLimit({
+          maxSize: 6 * 1024 * 1024,
+          onError: () => {
+            throw new HTTPException(413, { message: msg.bodyTooLarge });
+          },
+        }),
+      )
       .use(async (c, next) => {
         c.set("db", db);
         c.set("uploadsDir", uploadsDir);

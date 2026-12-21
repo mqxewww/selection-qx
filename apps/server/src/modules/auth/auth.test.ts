@@ -37,8 +37,10 @@ async function insertUser(password: string, values: Partial<typeof users.$inferI
     .get();
 }
 
-const signIn = (login: string, password: string, headers?: Record<string, string>) =>
-  app.request("/api/auth/sign-in", json("POST", { login, password }, headers));
+const signIn = (login: string, password: string, ip?: string) =>
+  app.request("/api/auth/sign-in", json("POST", { login, password }), {
+    requestIP: () => (ip ? { address: ip } : null),
+  });
 
 const cookieOf = (res: Response) => res.headers.get("set-cookie")?.split(";")[0] ?? "";
 
@@ -80,11 +82,28 @@ describe("sign-in", () => {
   });
 
   test("slows down repeated failures per IP", async () => {
-    const ip = { "X-Forwarded-For": "203.0.113.7" };
+    const ip = "203.0.113.7";
     for (let i = 0; i < 20; i++) await signIn(`login${i}`, "wrong", ip);
 
     expect((await signIn("other", "wrong", ip)).status).toBe(429);
-    expect((await signIn("other", "wrong")).status).toBe(401);
+    expect((await signIn("other", "wrong", "203.0.113.8")).status).toBe(401);
+  });
+
+  test("ignores X-Forwarded-For, which the client sets", async () => {
+    const ip = "203.0.113.7";
+    for (let i = 0; i < 20; i++) {
+      await app.request(
+        "/api/auth/sign-in",
+        json(
+          "POST",
+          { login: `login${i}`, password: "wrong" },
+          { "X-Forwarded-For": `10.0.0.${i}` },
+        ),
+        { requestIP: () => ({ address: ip }) },
+      );
+    }
+
+    expect((await signIn("other", "wrong", ip)).status).toBe(429);
   });
 
   test("validates the body", async () => {

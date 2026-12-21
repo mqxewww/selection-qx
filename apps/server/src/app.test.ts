@@ -87,4 +87,15 @@ describe("app", () => {
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: { message: catalogs.fr.invalidRequest } });
   });
+
+  test("a body over 6 MB is refused", async () => {
+    const res = await app.request("/api/courses", {
+      method: "POST",
+      headers: signedInAs(db, "admin").headers,
+      body: new Uint8Array(6 * 1024 * 1024 + 1),
+    });
+
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ error: { message: catalogs.fr.bodyTooLarge } });
+  });
 });
