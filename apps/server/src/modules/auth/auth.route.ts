@@ -28,8 +28,8 @@ export const signInRoute = new Hono<AppEnv>().post(
       .where(lt(signInFailures.failedAt, new Date(now - FAILURE_WINDOW_MS)))
       .run();
 
-    // nginx appends the address it received the request from: only the last entry can be trusted.
-    const ip = c.req.header("x-forwarded-for")?.split(",").at(-1)?.trim() || "unknown";
+    // The connection's address: a header such as X-Forwarded-For is set by the client, so it can lie.
+    const ip = c.env?.requestIP?.(c.req.raw)?.address ?? "unknown";
     const loginKey = `login:${login}`;
     const ipKey = `ip:${ip}`;
     const failures = (key: string) =>

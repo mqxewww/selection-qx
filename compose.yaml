@@ -1,20 +1,25 @@
 services:
-  server:
-    build:
-      context: .
-      dockerfile: apps/server/Dockerfile
+  app:
+    build: .
+    container_name: selection-qx
+    ports:
+      - "8080:3000"
     volumes:
       - data:/app/data
-    restart: unless-stopped
-
-  web:
-    build:
-      context: .
-      dockerfile: apps/web/Dockerfile
-    ports:
-      - "8080:80"
-    depends_on:
-      - server
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    # The image has no shell (nor curl), so Bun runs the check.
+    healthcheck:
+      test:
+        - CMD
+        - bun
+        - --eval
+        - "const res = await fetch('http://127.0.0.1:3000/api/health'); process.exit(res.ok ? 0 : 1)"
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
     restart: unless-stopped
 
 volumes:

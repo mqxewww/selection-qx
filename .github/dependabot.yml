@@ -1,4 +1,12 @@
 version: 2
+registries:
+  # Docker Hardened Images need a Docker Hub sign-in (Dependabot secrets, not Actions ones).
+  dhi:
+    type: docker-registry
+    url: dhi.io
+    username: ${{secrets.DOCKERHUB_USERNAME}}
+    password: ${{secrets.DOCKERHUB_TOKEN}}
+
 updates:
   - package-ecosystem: bun
     directory: /
@@ -25,3 +33,14 @@ updates:
       github-actions:
         patterns: ["*"]
         update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /
+    registries: [dhi]
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      docker:
+        patterns: ["*"]

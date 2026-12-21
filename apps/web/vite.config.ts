@@ -11,6 +11,6 @@ export default defineConfig({
     __INTLIFY_PROD_DEVTOOLS__: false,
   },
   resolve: { tsconfigPaths: true },
-  // Same origin as in production, where nginx forwards /api to the server.
+  // Same origin as in production, where the server also serves the web build.
   server: { proxy: { "/api": "http://localhost:3000" } },
 });

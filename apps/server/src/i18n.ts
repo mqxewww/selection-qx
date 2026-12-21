@@ -1,6 +1,7 @@
 const fr = {
   // App
   invalidRequest: "La demande n'est pas valide, veuillez recharger la page et réessayer.",
+  bodyTooLarge: "L'envoi est trop volumineux, 5 Mo au maximum.",
   notFound: "Ressource introuvable.",
   unexpectedError: "Une erreur inattendue est survenue, veuillez réessayer.",
   // Auth
@@ -80,6 +81,7 @@ export type MessageKey = keyof typeof fr;
 
 const en: Record<MessageKey, string> = {
   invalidRequest: "The request is not valid, please reload the page and try again.",
+  bodyTooLarge: "The upload is too large, 5 MB at most.",
   notFound: "Resource not found.",
   unexpectedError: "An unexpected error occurred, please try again.",
   tooManySignIns: "Too many sign-in attempts. Try again in a few minutes.",
