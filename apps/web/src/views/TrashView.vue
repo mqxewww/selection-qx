@@ -2,6 +2,7 @@
   import { RotateCcw, Trash2 } from "@lucide/vue";
   import { parseResponse } from "hono/client";
   import { computed, onMounted, ref } from "vue";
+  import { useI18n } from "vue-i18n";
   import BaseBadge from "~web/components/BaseBadge.vue";
   import BaseButton from "~web/components/BaseButton.vue";
   import BaseCallout from "~web/components/BaseCallout.vue";
@@ -14,10 +15,11 @@
   import { useToast } from "~web/composables/useToast";
   import { formatDateTime } from "~web/domains/applications/application";
   import { user } from "~web/domains/auth/session";
-  import { kinds, purgeDate, TRASH_DAYS, type TrashItem } from "~web/domains/trash/trash";
+  import { purgeDate, TRASH_DAYS, type TrashItem } from "~web/domains/trash/trash";
   import { client } from "~web/libs/client";
 
   const toast = useToast();
+  const { t } = useI18n();
   const isAdmin = computed(() => user.value?.role === "admin");
   const itemParam = (item: TrashItem) => ({ kind: item.kind, id: String(item.id) });
 
@@ -37,7 +39,7 @@
       await runRestore(() =>
         parseResponse(client.api.trash[":kind"][":id"].restore.$post({ param: itemParam(item) })),
       );
-      toast.success(kinds[item.kind].restored);
+      toast.success(t(`trash.restored.${item.kind}`));
       await load();
     } catch {
       if (restoreError.value) toast.error(restoreError.value);
@@ -66,7 +68,7 @@
       ),
     );
     deleteOpen.value = false;
-    toast.success(target === "all" ? "Corbeille vidée." : "Élément supprimé définitivement.");
+    toast.success(t(target === "all" ? "trash.emptied" : "trash.deletedForever"));
     await load();
   }
 </script>
@@ -75,14 +77,11 @@
   <div class="flex flex-col gap-8">
     <div class="flex flex-wrap items-center justify-between gap-4">
       <div class="flex flex-col gap-1">
-        <h1 class="font-display text-page-title text-ink-strong">Corbeille</h1>
-        <p class="text-ink-muted">
-          Les éléments supprimés sont conservés {{ TRASH_DAYS }} jours, puis supprimés
-          définitivement.
-        </p>
+        <h1 class="font-display text-page-title text-ink-strong">{{ $t("pages.trash") }}</h1>
+        <p class="text-ink-muted">{{ $t("trash.retention", { days: TRASH_DAYS }) }}</p>
       </div>
       <BaseButton v-if="isAdmin && items?.length" @click="confirmDelete('all')">
-        <Trash2 />Vider la corbeille
+        <Trash2 />{{ $t("trash.empty") }}
       </BaseButton>
     </div>
 
@@ -91,61 +90,65 @@
     <BaseCard v-else-if="!items.length">
       <BaseEmptyState
         :icon="Trash2"
-        title="La corbeille est vide"
-        description="Les formations, critères et candidatures supprimés apparaîtront ici."
+        :title="$t('trash.isEmpty')"
+        :description="$t('trash.isEmptyHelp')"
       />
     </BaseCard>
     <BaseTable v-else>
       <thead>
         <tr>
-          <th scope="col">Élément</th>
-          <th scope="col">Formation</th>
-          <th scope="col">Suppression</th>
-          <th scope="col"><span class="sr-only">Actions</span></th>
+          <th scope="col">{{ $t("trash.item") }}</th>
+          <th scope="col">{{ $t("trash.course") }}</th>
+          <th scope="col">{{ $t("trash.deletion") }}</th>
+          <th scope="col"><span class="sr-only">{{ $t("common.actions") }}</span></th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="item in items" :key="`${item.kind}-${item.id}`">
           <td class="py-2">
             <div class="flex flex-col">
-              <span class="text-label text-ink-muted">{{ kinds[item.kind].label }}</span>
+              <span class="text-label text-ink-muted">{{ $t(`trash.kinds.${item.kind}`) }}</span>
               <span class="font-medium text-ink-strong">{{ item.name }}</span>
             </div>
           </td>
           <td class="py-2 max-sm:w-full">
             <div v-if="item.course" class="flex flex-wrap items-center gap-2">
               {{ item.course.title }}
-              <BaseBadge v-if="item.course.deleted">Dans la corbeille</BaseBadge>
-              <BaseBadge v-else-if="item.course.archived">Archivée</BaseBadge>
+              <BaseBadge v-if="item.course.deleted">{{ $t("trash.inTrash") }}</BaseBadge>
+              <BaseBadge v-else-if="item.course.archived">{{ $t("common.archived") }}</BaseBadge>
             </div>
           </td>
           <td class="py-2 max-sm:hidden">
             <div class="flex flex-col">
-              <span>Le {{ formatDateTime(item.deletedAt) }} par {{ item.deletedBy }}</span>
+              <span>
+                {{
+                  $t("common.byOn", { date: formatDateTime(item.deletedAt), name: item.deletedBy })
+                }}
+              </span>
               <span class="text-label text-ink-muted">
-                Suppression définitive le {{ purgeDate(item) }}
+                {{ $t("trash.purgedOn", { date: purgeDate(item) }) }}
               </span>
             </div>
           </td>
           <td class="w-px py-2">
             <div class="flex justify-end gap-1">
               <p v-if="item.course?.deleted" class="max-w-36 text-right text-label text-ink-muted">
-                Restaurez d'abord la formation
+                {{ $t("trash.restoreCourseFirst") }}
               </p>
               <p
                 v-else-if="item.course?.archived"
                 class="max-w-36 text-right text-label text-ink-muted"
               >
-                Désarchivez d'abord la formation
+                {{ $t("trash.unarchiveCourseFirst") }}
               </p>
               <BaseButton v-else size="sm" :loading="restoring === item" @click="restore(item)">
-                <RotateCcw />Restaurer
+                <RotateCcw />{{ $t("trash.restore") }}
               </BaseButton>
               <BaseButton
                 v-if="isAdmin"
                 variant="ghost"
                 size="icon"
-                :aria-label="`Supprimer définitivement « ${item.name} »`"
+                :aria-label="$t('trash.deleteOne', { name: item.name })"
                 @click="confirmDelete(item)"
               >
                 <Trash2 />
@@ -158,23 +161,21 @@
 
     <BaseModal
       v-model:open="deleteOpen"
-      :title="deleting === 'all' ? 'Vider la corbeille' : 'Supprimer définitivement'"
+      :title="$t(deleting === 'all' ? 'trash.empty' : 'trash.deleteForever')"
       :error="deleteError"
     >
-      <p v-if="deleting === 'all'">
-        Tous les éléments de la corbeille seront supprimés définitivement. Cette action est
-        irréversible.
-      </p>
+      <p v-if="deleting === 'all'">{{ $t("trash.emptyText") }}</p>
       <p v-else-if="deleting">
-        Supprimer définitivement « {{ deleting.name }} »{{
-          deleting.kind === "course" ? ", avec ses critères et ses candidatures" : ""
+        {{
+          $t(deleting.kind === "course" ? "trash.deleteCourseText" : "trash.deleteText", {
+            name: deleting.name,
+          })
         }}
-        ? Cette action est irréversible.
       </p>
       <template #actions>
-        <BaseButton @click="deleteOpen = false">Annuler</BaseButton>
+        <BaseButton @click="deleteOpen = false">{{ $t("common.cancel") }}</BaseButton>
         <BaseButton variant="danger" :loading="deleteLoading" @click="deleteForever">
-          Supprimer définitivement
+          {{ $t("trash.deleteForever") }}
         </BaseButton>
       </template>
     </BaseModal>

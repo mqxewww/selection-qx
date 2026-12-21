@@ -3,10 +3,8 @@ import { alias } from "drizzle-orm/sqlite-core";
 import { HTTPException } from "hono/http-exception";
 import type { Db } from "~server/db";
 import { applicationMarks, applications, users } from "~server/db/schema";
-import {
-  type ApplicationInput,
-  CRITERIA_CHANGED,
-} from "~server/modules/applications/applications.schema";
+import { type Lang, type MessageKey, msg, translate } from "~server/i18n";
+import type { ApplicationInput } from "~server/modules/applications/applications.schema";
 import { activeIn, listCriteria } from "~server/modules/criteria/criteria.service";
 import { fullName } from "~server/modules/users/users.service";
 
@@ -98,13 +96,12 @@ function csvCell(value: string | number | null) {
   return /[;"\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
-const outcomeLabels = { accepted: "Acceptée", waiting: "Liste d'attente" };
-
 /**
  * The ranking as CSV, UTF-8 with BOM: ranked grids by rank then name, then incomplete grids by
  * number, without rank or outcome.
  */
-export function rankingCsv(db: Db, course: RankedCourse) {
+export function rankingCsv(db: Db, course: RankedCourse, lang: Lang) {
+  const t = (key: MessageKey) => translate(lang, key);
   const criteria = listCriteria(db, activeIn(course.id));
   const selected = selections(db, eq(applications.courseId, course.id));
   const comments = new Map(
@@ -126,14 +123,21 @@ export function rankingCsv(db: Db, course: RankedCourse) {
     ...all.filter((application) => application.rank === null),
   ];
 
-  const header = ["Rang", "Résultat", "N°", "Nom", "Prénom"]
-    .concat(criteria.map((criterion) => criterion.title))
-    .concat(["Score", "Commentaire"]);
+  const header = [
+    t(msg.csvRank),
+    t(msg.csvOutcome),
+    t(msg.csvNumber),
+    t(msg.csvLastName),
+    t(msg.csvFirstName),
+    ...criteria.map((criterion) => criterion.title),
+    t(msg.csvScore),
+    t(msg.csvComment),
+  ];
   const rows = items.map((application) => {
     const selection = selected.get(application.id);
     return [
       application.rank,
-      application.outcome && outcomeLabels[application.outcome],
+      application.outcome && t(application.outcome),
       application.number,
       application.lastName,
       application.firstName,
@@ -174,7 +178,7 @@ export function findApplication(db: Db, courseId: number, id: number) {
     .leftJoin(holder, eq(holder.id, applications.lockedBy))
     .where(existingApplication(courseId, id))
     .get();
-  if (!row) throw new HTTPException(404, { message: "Candidature introuvable." });
+  if (!row) throw new HTTPException(404, { message: msg.applicationNotFound });
 
   const { lockedBy, lockedAt, holder: holderName, ...application } = row;
   const criteria = listCriteria(db, activeIn(courseId));
@@ -198,7 +202,7 @@ export function checkMarks(db: Db, courseId: number, marks: ApplicationInput["ma
   for (const { criterionId, markId } of marks) {
     const criterion = criteria.find((criterion) => criterion.id === criterionId);
     if (!criterion?.marks.some((mark) => mark.id === markId)) {
-      throw new HTTPException(400, { message: CRITERIA_CHANGED });
+      throw new HTTPException(400, { message: msg.courseCriteriaChanged });
     }
   }
   return criteria;
@@ -232,9 +236,7 @@ export function saveMarks(
 /** Why a write that needs the grid's lock was refused: 404 if the grid is gone, 409 otherwise. */
 export function lockRefusal(db: Db, courseId: number, id: number) {
   const { lock } = findApplication(db, courseId, id);
-  return new HTTPException(409, {
-    message: lock
-      ? `Impossible de modifier cette grille car ${lock.name} la modifie déjà.`
-      : "Impossible d'enregistrer cette grille car elle n'est plus ouverte en modification, veuillez la rouvrir.",
-  });
+  return lock
+    ? new HTTPException(409, { message: msg.gridLocked, cause: { name: lock.name } })
+    : new HTTPException(409, { message: msg.gridNotLocked });
 }

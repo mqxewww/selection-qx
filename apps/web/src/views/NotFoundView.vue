@@ -4,12 +4,14 @@
 </script>
 
 <template>
-  <h1 class="sr-only">Page introuvable</h1>
+  <h1 class="sr-only">{{ $t("pages.notFound") }}</h1>
   <BaseEmptyState
     :icon="FileQuestionMark"
-    title="Page introuvable"
-    description="Cette adresse ne correspond à aucune page."
+    :title="$t('pages.notFound')"
+    :description="$t('notFound.description')"
   >
-    <RouterLink to="/" class="font-medium text-primary underline">Retour à l'accueil</RouterLink>
+    <RouterLink to="/" class="font-medium text-primary underline">
+      {{ $t("notFound.home") }}
+    </RouterLink>
   </BaseEmptyState>
 </template>

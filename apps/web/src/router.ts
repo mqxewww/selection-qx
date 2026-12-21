@@ -1,14 +1,16 @@
 import { parseResponse } from "hono/client";
-import { createRouter, createWebHistory } from "vue-router";
+import { watch } from "vue";
+import { createRouter, createWebHistory, type RouteLocationNormalized } from "vue-router";
 import { type Role, user } from "~web/domains/auth/session";
 import { client } from "~web/libs/client";
+import { locale, t } from "~web/libs/i18n";
 
 declare module "vue-router" {
   interface RouteMeta {
     /** Reachable signed out (sign-in page only). */
     public?: boolean;
     roles?: Role[];
-    /** Browser tab title; course pages set theirs from the course (CourseView). */
+    /** Browser tab title, as a message key; course pages set theirs from the course (CourseView). */
     title?: string;
   }
 }
@@ -23,13 +25,13 @@ export const router = createRouter({
       path: "/sign-in",
       name: "sign-in",
       component: () => import("~web/views/SignInView.vue"),
-      meta: { public: true, title: "Connexion" },
+      meta: { public: true, title: "pages.signIn" },
     },
     {
       path: "/password",
       name: "password",
       component: () => import("~web/views/PasswordView.vue"),
-      meta: { title: "Mot de passe" },
+      meta: { title: "pages.password" },
     },
     {
       path: "/courses",
@@ -37,7 +39,7 @@ export const router = createRouter({
         {
           path: "",
           component: () => import("~web/views/CoursesView.vue"),
-          meta: { title: "Formations" },
+          meta: { title: "pages.courses" },
         },
         {
           path: ":id",
@@ -65,17 +67,17 @@ export const router = createRouter({
     {
       path: "/trash",
       component: () => import("~web/views/TrashView.vue"),
-      meta: { title: "Corbeille" },
+      meta: { title: "pages.trash" },
     },
     {
       path: "/accounts",
       component: () => import("~web/views/AccountsView.vue"),
-      meta: { roles: ["admin"], title: "Comptes" },
+      meta: { roles: ["admin"], title: "pages.accounts" },
     },
     {
       path: "/:pathMatch(.*)*",
       component: () => import("~web/views/NotFoundView.vue"),
-      meta: { title: "Page introuvable" },
+      meta: { title: "pages.notFound" },
     },
   ],
 });
@@ -94,6 +96,8 @@ router.beforeEach(async (to) => {
   return true;
 });
 
-router.afterEach((to) => {
-  if (to.meta.title) document.title = pageTitle(to.meta.title);
-});
+function setTitle(to: RouteLocationNormalized) {
+  if (to.meta.title) document.title = pageTitle(t(to.meta.title));
+}
+router.afterEach(setTitle);
+watch(locale, () => setTitle(router.currentRoute.value));

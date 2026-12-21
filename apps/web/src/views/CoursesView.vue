@@ -2,6 +2,7 @@
   import { Archive, ChevronLeft, ChevronRight, GraduationCap, Plus } from "@lucide/vue";
   import { type InferResponseType, parseResponse } from "hono/client";
   import { computed, ref, watch } from "vue";
+  import { useI18n } from "vue-i18n";
   import { useRoute, useRouter } from "vue-router";
   import BaseButton from "~web/components/BaseButton.vue";
   import BaseCallout from "~web/components/BaseCallout.vue";
@@ -17,6 +18,7 @@
   const route = useRoute();
   const router = useRouter();
   const toast = useToast();
+  const { t } = useI18n();
   const { loading, error, run } = useApi();
 
   // In the URL, so going back from a course returns to the same tab and page.
@@ -39,13 +41,13 @@
     router.push({ query: { ...route.query, page: target > 1 ? target : undefined } });
 
   const tabs = [
-    { label: "En cours", archived: false, to: "/courses" },
-    { label: "Archives", archived: true, to: "/courses?archived=true" },
+    { label: "courses.current", archived: false, to: "/courses" },
+    { label: "courses.archives", archived: true, to: "/courses?archived=true" },
   ];
 
   const formOpen = ref(false);
   function onCreated(course: Course) {
-    toast.success("Formation créée.");
+    toast.success(t("courses.created"));
     router.push(`/courses/${course.id}`);
   }
 </script>
@@ -53,14 +55,14 @@
 <template>
   <div class="flex flex-col gap-8">
     <div class="flex items-center justify-between gap-4">
-      <h1 class="font-display text-page-title text-ink-strong">Formations</h1>
+      <h1 class="font-display text-page-title text-ink-strong">{{ $t("pages.courses") }}</h1>
       <BaseButton v-if="canManageCourses" variant="primary" @click="formOpen = true">
-        <Plus />Créer une formation
+        <Plus />{{ $t("courses.create") }}
       </BaseButton>
     </div>
 
     <nav
-      aria-label="Formations en cours ou archivées"
+      :aria-label="$t('courses.tabs')"
       class="flex gap-1 self-start rounded-md bg-surface p-1 ring-1 ring-hairline"
     >
       <RouterLink v-for="tab in tabs" :key="tab.to" v-slot="{ href, navigate }" :to="tab.to" custom>
@@ -70,7 +72,7 @@
           class="inline-flex h-8 items-center rounded-sm px-3 font-medium text-ink-muted hover:text-ink aria-[current=page]:bg-surface-raised aria-[current=page]:text-ink-strong aria-[current=page]:ring-1 aria-[current=page]:ring-hairline"
           @click="navigate"
         >
-          {{ tab.label }}
+          {{ $t(tab.label) }}
         </a>
       </RouterLink>
     </nav>
@@ -82,18 +84,14 @@
     <BaseEmptyState
       v-else-if="list && !list.items.length && archived"
       :icon="Archive"
-      title="Aucune formation archivée"
-      description="Une formation est archivée le lendemain de sa date de fin, ou à la main depuis sa page."
+      :title="$t('courses.noArchived')"
+      :description="$t('courses.noArchivedHelp')"
     />
     <BaseEmptyState
       v-else-if="list && !list.items.length"
       :icon="GraduationCap"
-      title="Aucune formation en cours"
-      :description="
-        canManageCourses
-          ? 'Créez une formation pour commencer à évaluer des candidatures.'
-          : 'Les formations créées par le secrétariat apparaîtront ici.'
-      "
+      :title="$t('courses.noCurrent')"
+      :description="$t(canManageCourses ? 'courses.noCurrentManager' : 'courses.noCurrentOther')"
     />
     <template v-else-if="list">
       <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -101,23 +99,25 @@
       </div>
       <nav
         v-if="list.pageCount > 1"
-        aria-label="Pagination"
+        :aria-label="$t('courses.pagination')"
         class="flex items-center justify-center gap-4"
       >
         <BaseButton
           variant="outline"
           size="icon"
-          aria-label="Page précédente"
+          :aria-label="$t('courses.previousPage')"
           :disabled="page <= 1"
           @click="goTo(page - 1)"
         >
           <ChevronLeft />
         </BaseButton>
-        <span class="text-ink-muted">Page {{ page }} sur {{ list.pageCount }}</span>
+        <span class="text-ink-muted">
+          {{ $t("courses.page", { page, count: list.pageCount }) }}
+        </span>
         <BaseButton
           variant="outline"
           size="icon"
-          aria-label="Page suivante"
+          :aria-label="$t('courses.nextPage')"
           :disabled="page >= list.pageCount"
           @click="goTo(page + 1)"
         >

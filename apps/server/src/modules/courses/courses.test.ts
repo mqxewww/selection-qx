@@ -7,9 +7,9 @@ import { createApp } from "~server/app";
 import type { Db } from "~server/db";
 import { courses } from "~server/db/schema";
 import { createTestDb } from "~server/db/test-db";
+import { catalogs } from "~server/i18n";
 import { signedInAs } from "~server/modules/auth/test-session";
 import { writeWithImage } from "~server/modules/courses/courses.service";
-import { INVALID_REQUEST } from "~server/validate";
 
 type Course = typeof courses.$inferSelect;
 
@@ -184,7 +184,7 @@ describe("courses", () => {
   test("answer 400 for an invalid id, with the generic message", async () => {
     const res = await send("GET", "/api/courses/abc");
     expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: { message: INVALID_REQUEST } });
+    expect(await res.json()).toEqual({ error: { message: catalogs.fr.invalidRequest } });
   });
 });
 

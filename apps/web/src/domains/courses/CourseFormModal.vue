@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { parseResponse } from "hono/client";
   import { computed, reactive, watch } from "vue";
+  import { useI18n } from "vue-i18n";
   import BaseButton from "~web/components/BaseButton.vue";
   import BaseField from "~web/components/BaseField.vue";
   import BaseFileInput from "~web/components/BaseFileInput.vue";
@@ -16,6 +17,7 @@
 
   const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
+  const { t } = useI18n();
   const { loading, error, run } = useApi();
   const form = reactive({
     title: "",
@@ -28,7 +30,7 @@
   });
   // Checked before sending: past the proxy's body limit, the server's message would not come back.
   const imageError = computed(() =>
-    form.image && form.image.size > MAX_IMAGE_BYTES ? "L'image ne doit pas dépasser 5 Mo." : null,
+    form.image && form.image.size > MAX_IMAGE_BYTES ? t("courseForm.imageTooLarge") : null,
   );
 
   watch(open, (isOpen) => {
@@ -66,12 +68,12 @@
 <template>
   <BaseModal
     v-model:open="open"
-    :title="course ? 'Modifier la formation' : 'Créer une formation'"
+    :title="$t(course ? 'courseForm.edit' : 'courseForm.create')"
     :error
     wide
   >
     <form id="course-form" class="flex flex-col gap-6" @submit.prevent="submit">
-      <BaseField v-slot="field" label="Titre" required>
+      <BaseField v-slot="field" :label="$t('common.title')" required>
         <input
           v-bind="field"
           v-model="form.title"
@@ -81,7 +83,7 @@
           data-autofocus
         />
       </BaseField>
-      <BaseField v-slot="field" label="Description" required>
+      <BaseField v-slot="field" :label="$t('courseForm.description')" required>
         <textarea
           v-bind="field"
           v-model="form.description"
@@ -91,7 +93,12 @@
           required
         />
       </BaseField>
-      <BaseField v-slot="field" label="Capacité" helper="Nombre de places." required>
+      <BaseField
+        v-slot="field"
+        :label="$t('courseForm.capacity')"
+        :helper="$t('courseForm.capacityHelper')"
+        required
+      >
         <input
           v-bind="field"
           v-model="form.capacity"
@@ -104,10 +111,10 @@
         />
       </BaseField>
       <div class="grid gap-6 sm:grid-cols-2">
-        <BaseField v-slot="field" label="Début de la formation" required>
+        <BaseField v-slot="field" :label="$t('courseForm.start')" required>
           <input v-bind="field" v-model="form.periodStart" type="date" class="control" required />
         </BaseField>
-        <BaseField v-slot="field" label="Fin de la formation" required>
+        <BaseField v-slot="field" :label="$t('courseForm.end')" required>
           <input
             v-bind="field"
             v-model="form.periodEnd"
@@ -120,12 +127,8 @@
       </div>
       <BaseField
         v-slot="field"
-        label="Image de fond"
-        :helper="
-          course?.image
-            ? 'JPEG, PNG ou WebP, 5 Mo maximum. Sans nouveau fichier, l\'image actuelle est conservée.'
-            : 'JPEG, PNG ou WebP, 5 Mo maximum. Facultative.'
-        "
+        :label="$t('courseForm.image')"
+        :helper="$t(course?.image ? 'courseForm.imageHelperKept' : 'courseForm.imageHelper')"
         :error="imageError"
       >
         <BaseFileInput
@@ -136,9 +139,9 @@
       </BaseField>
     </form>
     <template #actions>
-      <BaseButton @click="open = false">Annuler</BaseButton>
+      <BaseButton @click="open = false">{{ $t("common.cancel") }}</BaseButton>
       <BaseButton type="submit" form="course-form" variant="primary" :loading>
-        {{ course ? "Enregistrer" : "Créer la formation" }}
+        {{ $t(course ? "common.save" : "courseForm.submitCreate") }}
       </BaseButton>
     </template>
   </BaseModal>

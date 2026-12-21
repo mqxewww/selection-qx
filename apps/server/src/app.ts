@@ -1,9 +1,11 @@
 import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
+import { languageDetector } from "hono/language";
 import { logger as requestLogger } from "hono/logger";
 import { uploadsDir as defaultUploadsDir } from "~server/config";
 import type { Db } from "~server/db";
+import { type Lang, languages, msg, translate } from "~server/i18n";
 import { logger } from "~server/logger";
 import { applicationsRoute } from "~server/modules/applications/applications.route";
 import { authRoute, signInRoute } from "~server/modules/auth/auth.route";
@@ -13,11 +15,13 @@ import { criteriaRoute } from "~server/modules/criteria/criteria.route";
 import { trashRoute } from "~server/modules/trash/trash.route";
 import { usersRoute } from "~server/modules/users/users.route";
 import type { PublicUser } from "~server/modules/users/users.service";
-import { INVALID_REQUEST } from "~server/validate";
 
-/** `user` and `sessionId` are set by `requireSession`, so only on the routes mounted after it. */
+/**
+ * `language` comes from `Accept-Language`. `user` and `sessionId` are set by `requireSession`, so only
+ * on the routes mounted after it.
+ */
 export type AppEnv = {
-  Variables: { db: Db; uploadsDir: string; user: PublicUser; sessionId: string };
+  Variables: { db: Db; uploadsDir: string; language: Lang; user: PublicUser; sessionId: string };
 };
 
 /** Body of every error response. */
@@ -28,22 +32,34 @@ export function createApp(db: Db, uploadsDir = defaultUploadsDir) {
   return (
     new Hono<AppEnv>()
       .basePath("/api")
+      .use(
+        languageDetector({
+          supportedLanguages: languages,
+          fallbackLanguage: languages[0],
+          order: ["header"],
+          caches: false,
+        }),
+      )
       .use(requestLogger((message, ...rest) => logger.info([message, ...rest].join(" "))))
       .use(async (c, next) => {
         c.set("db", db);
         c.set("uploadsDir", uploadsDir);
         await next();
       })
-      .notFound((c) => c.json<ApiError>({ error: { message: "Ressource introuvable." } }, 404))
+      .notFound((c) =>
+        c.json<ApiError>({ error: { message: translate(c.var.language, msg.notFound) } }, 404),
+      )
       .onError((err, c) => {
         if (err instanceof HTTPException) {
           // Hono's validator refuses an unreadable body itself, in English.
-          const message = err.message.startsWith("Malformed") ? INVALID_REQUEST : err.message;
+          const key = err.message.startsWith("Malformed") ? msg.invalidRequest : err.message;
+          const params = err.cause as Record<string, string> | undefined;
+          const message = translate(c.var.language, key, params);
           return c.json<ApiError>({ error: { message } }, err.status);
         }
         logger.error(err);
         return c.json<ApiError>(
-          { error: { message: "Une erreur inattendue est survenue, veuillez réessayer." } },
+          { error: { message: translate(c.var.language, msg.unexpectedError) } },
           500,
         );
       })

@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "~server/app";
+import { msg } from "~server/i18n";
 import { requireRole } from "~server/modules/auth/session";
 import { kindsByRole, trashItemParam } from "~server/modules/trash/trash.schema";
 import { deleteForever, listTrash, purgeTrash, restore } from "~server/modules/trash/trash.service";
@@ -13,7 +14,7 @@ export const trashRoute = new Hono<AppEnv>()
   .post("/:kind/:id/restore", validate("param", trashItemParam), (c) => {
     const { kind, id } = c.req.valid("param");
     if (!(kindsByRole[c.var.user.role] as readonly string[]).includes(kind)) {
-      throw new HTTPException(403, { message: "Action non autorisée pour votre rôle." });
+      throw new HTTPException(403, { message: msg.forbiddenForRole });
     }
     restore(c.var.db, kind, id);
     return c.body(null, 204);

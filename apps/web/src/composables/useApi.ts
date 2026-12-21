@@ -1,6 +1,7 @@
 import type { ApiError } from "@selection-qx/server";
 import { DetailedError } from "hono/client";
 import { ref } from "vue";
+import { t } from "~web/libs/i18n";
 
 /**
  * Runs API calls and exposes their loading state and error message. The error is rethrown so the
@@ -29,10 +30,9 @@ export function useApi() {
 function errorMessage(err: unknown) {
   if (err instanceof DetailedError) {
     const body = err.detail?.data as Partial<ApiError> | undefined;
-    return body?.error?.message ?? "Le serveur a répondu par une erreur inattendue.";
+    return body?.error?.message ?? t("errors.unexpectedResponse");
   }
   // fetch rejects with a TypeError when the server cannot be reached.
-  if (err instanceof TypeError)
-    return "Impossible de joindre le serveur, veuillez vérifier votre connexion et réessayer.";
-  return "Une erreur inattendue est survenue.";
+  if (err instanceof TypeError) return t("errors.unreachable");
+  return t("errors.unexpected");
 }

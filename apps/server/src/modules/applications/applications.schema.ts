@@ -1,30 +1,24 @@
 import { z } from "zod";
+import { msg } from "~server/i18n";
 
 const id = z.coerce.number().int().positive();
 
 export const applicationParam = z.object({ courseId: id, applicationId: id });
 
-export const CRITERIA_CHANGED =
-  "Les critères de cette formation ont changé, veuillez recharger la page.";
-
 /** The applicant number is generated; `marks` holds one selected mark per criterion, possibly none. */
 export const applicationInput = z.object({
-  lastName: z
-    .string()
-    .trim()
-    .min(1, "Indiquez le nom du candidat.")
-    .max(100, "Le nom ne doit pas dépasser 100 caractères."),
+  lastName: z.string().trim().min(1, msg.applicantLastNameRequired).max(100, msg.lastNameTooLong),
   firstName: z
     .string()
     .trim()
-    .min(1, "Indiquez le prénom du candidat.")
-    .max(100, "Le prénom ne doit pas dépasser 100 caractères."),
-  comment: z.string().trim().max(5000, "Le commentaire ne doit pas dépasser 5 000 caractères."),
+    .min(1, msg.applicantFirstNameRequired)
+    .max(100, msg.firstNameTooLong),
+  comment: z.string().trim().max(5000, msg.commentTooLong),
   marks: z
     .array(z.object({ criterionId: id, markId: id }))
     .max(500)
     .refine((marks) => new Set(marks.map((mark) => mark.criterionId)).size === marks.length, {
-      message: CRITERIA_CHANGED,
+      message: msg.courseCriteriaChanged,
     }),
 });
 export type ApplicationInput = z.infer<typeof applicationInput>;

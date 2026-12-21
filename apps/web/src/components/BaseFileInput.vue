@@ -40,9 +40,11 @@
     <ImageUp v-else class="size-6 shrink-0 text-ink-subtle" />
     <p class="min-w-0 flex-1 truncate text-ink-muted">
       <template v-if="file">{{ file.name }}</template>
-      <template v-else>
-        Glissez un fichier ici ou <span class="text-primary underline">parcourez</span>
-      </template>
+      <i18n-t v-else keypath="fileInput.drop">
+        <template #browse>
+          <span class="text-primary underline">{{ $t("fileInput.browse") }}</span>
+        </template>
+      </i18n-t>
     </p>
     <input
       ref="input"
@@ -58,7 +60,7 @@
       v-if="file"
       variant="ghost"
       size="icon"
-      aria-label="Retirer le fichier"
+      :aria-label="$t('fileInput.remove')"
       @click="file = null"
     >
       <X />

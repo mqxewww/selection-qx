@@ -7,6 +7,7 @@ import type { AppEnv } from "~server/app";
 import { config } from "~server/config";
 import type { Db } from "~server/db";
 import { type Role, sessions, users } from "~server/db/schema";
+import { msg } from "~server/i18n";
 import { publicUserColumns } from "~server/modules/users/users.service";
 
 export const SESSION_COOKIE = "sid";
@@ -55,8 +56,7 @@ export const requireSession = createMiddleware<AppEnv>(async (c, next) => {
         ),
       )
       .get();
-  if (!sessionId || !row)
-    throw new HTTPException(401, { message: "Votre session a expiré, veuillez vous reconnecter." });
+  if (!sessionId || !row) throw new HTTPException(401, { message: msg.sessionExpired });
 
   const { lastSeenAt, ...user } = row;
   if (Date.now() - lastSeenAt.getTime() > TOUCH_EVERY_MS) {
@@ -67,7 +67,7 @@ export const requireSession = createMiddleware<AppEnv>(async (c, next) => {
       .run();
   }
   if (user.mustChangePassword && !PASSWORD_PENDING_PATHS.includes(c.req.path)) {
-    throw new HTTPException(403, { message: "Vous devez d'abord choisir un mot de passe." });
+    throw new HTTPException(403, { message: msg.passwordChangeRequired });
   }
 
   c.set("user", user);
@@ -78,7 +78,7 @@ export const requireSession = createMiddleware<AppEnv>(async (c, next) => {
 export const requireRole = (...allowed: Role[]) =>
   createMiddleware<AppEnv>(async (c, next) => {
     if (!allowed.includes(c.var.user.role)) {
-      throw new HTTPException(403, { message: "Action non autorisée pour votre rôle." });
+      throw new HTTPException(403, { message: msg.forbiddenForRole });
     }
     await next();
   });

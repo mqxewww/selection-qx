@@ -3,6 +3,7 @@ import { computed } from "vue";
 import { user } from "~web/domains/auth/session";
 import type { Criterion } from "~web/domains/criteria/criterion";
 import type { client } from "~web/libs/client";
+import { formatDate } from "~web/libs/i18n";
 
 type Applications = (typeof client.api.courses)[":courseId"]["applications"];
 
@@ -13,10 +14,7 @@ export const canEditGrids = computed(
   () => user.value?.role === "admin" || user.value?.role === "evaluator",
 );
 
-export const outcomes = {
-  accepted: { label: "Acceptée", tone: "success" },
-  waiting: { label: "Liste d'attente", tone: "warning" },
-} as const;
+export const outcomeTones = { accepted: "success", waiting: "warning" } as const;
 
 /** Well under the server's 2 minutes, so a late renewal does not lose the lock. */
 export const LOCK_RENEW_MS = 30 * 1000;
@@ -32,4 +30,4 @@ export function grade(criteria: Criterion[], selected: Record<number, number | u
 }
 
 export const formatDateTime = (date: string) =>
-  new Date(date).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+  formatDate(date, { dateStyle: "short", timeStyle: "short" });

@@ -2,6 +2,7 @@
   import { Archive, ArchiveRestore, Pencil, Trash2 } from "@lucide/vue";
   import { parseResponse } from "hono/client";
   import { ref } from "vue";
+  import { useI18n } from "vue-i18n";
   import { useRouter } from "vue-router";
   import BaseButton from "~web/components/BaseButton.vue";
   import BaseCard from "~web/components/BaseCard.vue";
@@ -16,17 +17,19 @@
     formatCapacity,
     formatPeriod,
   } from "~web/domains/courses/course";
+  import { TRASH_DAYS } from "~web/domains/trash/trash";
   import { client } from "~web/libs/client";
 
   const course = defineModel<Course>("course", { required: true });
   const router = useRouter();
   const toast = useToast();
+  const { t } = useI18n();
   const id = String(course.value.id);
 
   const formOpen = ref(false);
   function onSaved(saved: Course) {
     course.value = saved;
-    toast.success("Formation modifiée.");
+    toast.success(t("course.saved"));
   }
 
   const { loading: archiving, error: archiveError, run: runArchive } = useApi();
@@ -37,7 +40,7 @@
       course.value = await runArchive(() =>
         parseResponse(archive ? route.$post({ param: { id } }) : route.$delete({ param: { id } })),
       );
-      toast.success(archive ? "Formation archivée." : "Formation désarchivée.");
+      toast.success(t(archive ? "course.archivedToast" : "course.unarchived"));
     } catch {
       if (archiveError.value) toast.error(archiveError.value);
     }
@@ -52,7 +55,7 @@
   async function remove() {
     await runDelete(() => parseResponse(client.api.courses[":id"].$delete({ param: { id } })));
     deleteOpen.value = false;
-    toast.success("Formation placée dans la corbeille.");
+    toast.success(t("course.deleted"));
     router.push("/courses");
   }
 </script>
@@ -67,36 +70,37 @@
     <BaseCard>
       <dl class="flex flex-col gap-4 p-4">
         <div class="flex flex-col gap-1">
-          <dt class="text-label text-ink-muted">Période</dt>
+          <dt class="text-label text-ink-muted">{{ $t("course.periodLabel") }}</dt>
           <dd>{{ formatPeriod(course) }}</dd>
         </div>
         <div class="flex flex-col gap-1">
-          <dt class="text-label text-ink-muted">Capacité</dt>
+          <dt class="text-label text-ink-muted">{{ $t("course.capacity") }}</dt>
           <dd class="tabular-nums">{{ formatCapacity(course) }}</dd>
         </div>
       </dl>
       <div v-if="canManageCourses" class="flex flex-wrap gap-2 border-t border-hairline p-4">
         <BaseButton v-if="!course.archivedAt" @click="formOpen = true">
-          <Pencil />Modifier
+          <Pencil />{{ $t("common.edit") }}
         </BaseButton>
         <BaseButton :loading="archiving" @click="toggleArchive">
-          <template v-if="course.archivedAt"><ArchiveRestore />Désarchiver</template>
-          <template v-else><Archive />Archiver</template>
+          <template v-if="course.archivedAt"
+            ><ArchiveRestore />{{ $t("course.unarchive") }}</template
+          >
+          <template v-else><Archive />{{ $t("course.archive") }}</template>
         </BaseButton>
-        <BaseButton @click="confirmDelete"><Trash2 />Supprimer</BaseButton>
+        <BaseButton @click="confirmDelete"><Trash2 />{{ $t("common.delete") }}</BaseButton>
       </div>
     </BaseCard>
   </div>
 
   <CourseFormModal v-model:open="formOpen" :course @saved="onSaved" />
-  <BaseModal v-model:open="deleteOpen" title="Supprimer la formation" :error="deleteError">
-    <p>
-      « {{ course.title }} » sera placée dans la corbeille avec ses critères et ses candidatures.
-      Elle pourra être restaurée pendant 30 jours.
-    </p>
+  <BaseModal v-model:open="deleteOpen" :title="$t('course.deleteTitle')" :error="deleteError">
+    <p>{{ $t("course.deleteText", { title: course.title, days: TRASH_DAYS }) }}</p>
     <template #actions>
-      <BaseButton @click="deleteOpen = false">Annuler</BaseButton>
-      <BaseButton variant="danger" :loading="deleting" @click="remove">Supprimer</BaseButton>
+      <BaseButton @click="deleteOpen = false">{{ $t("common.cancel") }}</BaseButton>
+      <BaseButton variant="danger" :loading="deleting" @click="remove">
+        {{ $t("common.delete") }}
+      </BaseButton>
     </template>
   </BaseModal>
 </template>

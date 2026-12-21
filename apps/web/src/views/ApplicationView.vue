@@ -2,6 +2,7 @@
   import { Lock, Pencil, Trash2 } from "@lucide/vue";
   import { parseResponse } from "hono/client";
   import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+  import { useI18n } from "vue-i18n";
   import { useRoute, useRouter } from "vue-router";
   import BaseBadge from "~web/components/BaseBadge.vue";
   import BaseButton from "~web/components/BaseButton.vue";
@@ -22,11 +23,13 @@
   import { user } from "~web/domains/auth/session";
   import type { Course } from "~web/domains/courses/course";
   import { type Criterion, maxScore } from "~web/domains/criteria/criterion";
+  import { TRASH_DAYS } from "~web/domains/trash/trash";
   import { client } from "~web/libs/client";
 
   const course = defineModel<Course>("course", { required: true });
   const router = useRouter();
   const toast = useToast();
+  const { t } = useI18n();
   const listPath = `/courses/${course.value.id}/applications`;
   const courseParam = { courseId: String(course.value.id) };
   // None on the new grid page.
@@ -120,7 +123,9 @@
     // Saving released the lock.
     stopEditing();
     toast.success(
-      applicationId ? "Candidature enregistrée." : `Candidature n° ${saved.number} créée.`,
+      applicationId
+        ? t("application.saved")
+        : t("application.createdToast", { number: saved.number }),
     );
     router.push(listPath);
   }
@@ -139,7 +144,7 @@
     });
     stopEditing();
     deleteOpen.value = false;
-    toast.success("Candidature placée dans la corbeille.");
+    toast.success(t("application.deleted"));
     router.push(listPath);
   }
 
@@ -157,21 +162,25 @@
   <div v-else class="flex flex-col gap-6">
     <h2 class="font-display text-section-title text-ink-strong">
       <template v-if="application">
-        Candidature n° {{ application.number }} : {{ application.lastName }}
-        {{ application.firstName }}
+        {{
+          $t("application.title", {
+            number: application.number,
+            name: `${application.lastName} ${application.firstName}`,
+          })
+        }}
       </template>
-      <template v-else>Nouvelle candidature</template>
+      <template v-else>{{ $t("applications.new") }}</template>
     </h2>
 
     <BaseCallout v-if="lockedByOther" :icon="Lock">
-      En cours de modification par {{ lockedByOther.name }}
+      {{ $t("application.lockedBy", { name: lockedByOther.name }) }}
     </BaseCallout>
 
     <div class="grid items-start gap-8 lg:grid-cols-[1fr_320px]">
       <form id="application-form" class="min-w-0" @submit.prevent="save">
         <fieldset :disabled="!editing" class="flex min-w-0 flex-col gap-6">
           <BaseCard class="grid gap-4 p-4 sm:grid-cols-2">
-            <BaseField v-slot="field" label="Nom" required>
+            <BaseField v-slot="field" :label="$t('common.lastName')" required>
               <input
                 v-bind="field"
                 v-model="form.lastName"
@@ -180,7 +189,7 @@
                 required
               />
             </BaseField>
-            <BaseField v-slot="field" label="Prénom" required>
+            <BaseField v-slot="field" :label="$t('common.firstName')" required>
               <input
                 v-bind="field"
                 v-model="form.firstName"
@@ -193,14 +202,16 @@
 
           <BaseCard>
             <p v-if="!criteria.length" class="p-4 text-ink-muted">
-              Cette formation n'a pas encore de critère d'évaluation.
+              {{ $t("application.noCriteria") }}
             </p>
             <ol v-else class="divide-y divide-hairline">
               <li v-for="criterion in criteria" :key="criterion.id" class="p-4">
                 <fieldset>
                   <legend class="mb-3 flex items-center gap-2 text-card-title text-ink-strong">
                     {{ criterion.title }}
-                    <BaseBadge v-if="form.marks[criterion.id] === undefined">Sans note</BaseBadge>
+                    <BaseBadge v-if="form.marks[criterion.id] === undefined">
+                      {{ $t("application.noMark") }}
+                    </BaseBadge>
                   </legend>
                   <div class="flex flex-wrap gap-2">
                     <label
@@ -225,7 +236,7 @@
           </BaseCard>
 
           <BaseCard class="p-4">
-            <BaseField v-slot="field" label="Commentaire">
+            <BaseField v-slot="field" :label="$t('application.comment')">
               <textarea
                 v-bind="field"
                 v-model="form.comment"
@@ -241,64 +252,84 @@
       <BaseCard>
         <dl class="flex flex-col gap-4 p-4">
           <div class="flex flex-col gap-1">
-            <dt class="text-label text-ink-muted">Score</dt>
+            <dt class="text-label text-ink-muted">{{ $t("application.score") }}</dt>
             <dd v-if="result.score !== null" class="text-stat text-ink-strong tabular-nums">
               {{ result.score }}
               <span class="text-body text-ink-muted">/ {{ maxScore(criteria) }}</span>
             </dd>
             <dd v-else class="flex flex-wrap items-center gap-2">
-              <BaseBadge>À compléter</BaseBadge>
+              <BaseBadge>{{ $t("application.incomplete") }}</BaseBadge>
               <span class="text-label text-ink-muted">
-                {{ result.missing }} critère{{ result.missing > 1 ? "s" : "" }} sans note
+                {{ $t("application.missingCount", result.missing) }}
               </span>
             </dd>
           </div>
           <template v-if="application">
             <div class="flex flex-col gap-1">
-              <dt class="text-label text-ink-muted">Créée</dt>
+              <dt class="text-label text-ink-muted">{{ $t("application.created") }}</dt>
               <dd>
-                Le {{ formatDateTime(application.createdAt) }} par {{ application.createdBy }}
+                {{
+                  $t("common.byOn", {
+                    date: formatDateTime(application.createdAt),
+                    name: application.createdBy,
+                  })
+                }}
               </dd>
             </div>
             <div class="flex flex-col gap-1">
-              <dt class="text-label text-ink-muted">Dernière modification</dt>
+              <dt class="text-label text-ink-muted">{{ $t("application.updated") }}</dt>
               <dd>
-                Le {{ formatDateTime(application.updatedAt) }} par {{ application.updatedBy }}
+                {{
+                  $t("common.byOn", {
+                    date: formatDateTime(application.updatedAt),
+                    name: application.updatedBy,
+                  })
+                }}
               </dd>
             </div>
           </template>
-          <p v-else class="text-ink-muted">
-            Le numéro de candidat est attribué à l'enregistrement.
-          </p>
+          <p v-else class="text-ink-muted">{{ $t("application.numberOnSave") }}</p>
         </dl>
         <div v-if="canEdit" class="flex flex-col gap-4 border-t border-hairline p-4">
           <BaseCallout v-if="panelError" tone="error" role="alert">{{ panelError }}</BaseCallout>
           <div class="flex flex-wrap gap-2">
             <template v-if="editing">
               <BaseButton type="submit" form="application-form" variant="primary" :loading="saving">
-                Enregistrer
+                {{ $t("common.save") }}
               </BaseButton>
-              <BaseButton @click="cancel">Annuler</BaseButton>
+              <BaseButton @click="cancel">{{ $t("common.cancel") }}</BaseButton>
             </template>
             <template v-else>
               <BaseButton variant="primary" :loading="locking" @click="edit">
-                <Pencil />Modifier
+                <Pencil />{{ $t("common.edit") }}
               </BaseButton>
-              <BaseButton v-if="application" @click="confirmDelete"><Trash2 />Supprimer</BaseButton>
+              <BaseButton v-if="application" @click="confirmDelete">
+                <Trash2 />{{ $t("common.delete") }}
+              </BaseButton>
             </template>
           </div>
         </div>
       </BaseCard>
     </div>
 
-    <BaseModal v-model:open="deleteOpen" title="Supprimer la candidature" :error="deleteError">
+    <BaseModal
+      v-model:open="deleteOpen"
+      :title="$t('application.deleteTitle')"
+      :error="deleteError"
+    >
       <p>
-        La candidature de {{ application?.firstName }} {{ application?.lastName }} sera placée dans
-        la corbeille. Elle pourra être restaurée pendant 30 jours.
+        {{
+          $t("application.deleteText", {
+            name: `${application?.firstName} ${application?.lastName}`,
+            days: TRASH_DAYS,
+          })
+        }}
       </p>
       <template #actions>
-        <BaseButton @click="deleteOpen = false">Annuler</BaseButton>
-        <BaseButton variant="danger" :loading="deleting" @click="remove">Supprimer</BaseButton>
+        <BaseButton @click="deleteOpen = false">{{ $t("common.cancel") }}</BaseButton>
+        <BaseButton variant="danger" :loading="deleting" @click="remove">
+          {{ $t("common.delete") }}
+        </BaseButton>
       </template>
     </BaseModal>
   </div>

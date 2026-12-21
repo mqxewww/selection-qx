@@ -3,6 +3,7 @@ import { alias, type SQLiteColumn } from "drizzle-orm/sqlite-core";
 import { HTTPException } from "hono/http-exception";
 import type { Db } from "~server/db";
 import { applications, courses, criteria, users } from "~server/db/schema";
+import { msg } from "~server/i18n";
 import { removeImage } from "~server/modules/courses/courses.service";
 import type { TrashKind } from "~server/modules/trash/trash.schema";
 import { fullName } from "~server/modules/users/users.service";
@@ -15,8 +16,7 @@ const tables = { course: courses, criterion: criteria, application: applications
 const inTrash = (table: { id: SQLiteColumn; deletedAt: SQLiteColumn }, id: number) =>
   and(eq(table.id, id), isNotNull(table.deletedAt));
 
-const notFound = () =>
-  new HTTPException(404, { message: "Cet élément n'est plus dans la corbeille." });
+const notFound = () => new HTTPException(404, { message: msg.notInTrash });
 
 const parentColumns = {
   courseId: courses.id,
@@ -122,12 +122,14 @@ export function restore(db: Db, kind: TrashKind, id: number) {
     if (!course) throw notFound();
     if (course.deletedAt) {
       throw new HTTPException(409, {
-        message: `Impossible de restaurer cet élément car la formation « ${course.title} » est dans la corbeille, veuillez d'abord la restaurer.`,
+        message: msg.restoreCourseDeleted,
+        cause: { course: course.title },
       });
     }
     if (course.archivedAt) {
       throw new HTTPException(409, {
-        message: `Impossible de restaurer cet élément car la formation « ${course.title} » est archivée, veuillez d'abord la désarchiver.`,
+        message: msg.restoreCourseArchived,
+        cause: { course: course.title },
       });
     }
   }

@@ -26,7 +26,7 @@
       <button
         v-if="toast.tone === 'error'"
         type="button"
-        aria-label="Fermer"
+        :aria-label="$t('common.close')"
         class="-my-1 -mr-2 flex size-7 shrink-0 items-center justify-center rounded-sm text-on-inverse/70 hover:text-on-inverse focus-visible:outline-on-inverse"
         @click="dismiss(toast.id)"
       >

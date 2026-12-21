@@ -2,6 +2,7 @@
   import { GripVertical, ListChecks, Pencil, Plus, Trash2 } from "@lucide/vue";
   import { parseResponse } from "hono/client";
   import { computed, onMounted, ref } from "vue";
+  import { useI18n } from "vue-i18n";
   import BaseBadge from "~web/components/BaseBadge.vue";
   import BaseButton from "~web/components/BaseButton.vue";
   import BaseCallout from "~web/components/BaseCallout.vue";
@@ -15,10 +16,12 @@
   import { type Course, canManageCourses } from "~web/domains/courses/course";
   import CriterionFormModal from "~web/domains/criteria/CriterionFormModal.vue";
   import { type Criterion, maxScore } from "~web/domains/criteria/criterion";
+  import { TRASH_DAYS } from "~web/domains/trash/trash";
   import { client } from "~web/libs/client";
 
   const course = defineModel<Course>("course", { required: true });
   const toast = useToast();
+  const { t } = useI18n();
   const param = { courseId: String(course.value.id) };
   const editable = computed(() => canManageCourses.value && !course.value.archivedAt);
 
@@ -43,7 +46,7 @@
           ),
         );
       } catch {
-        toast.error("L'ordre des critères n'a pas pu être enregistré.");
+        toast.error(t("criteria.orderFailed"));
         await load();
       }
     },
@@ -60,7 +63,7 @@
     const index = list.findIndex((criterion) => criterion.id === saved.id);
     if (index === -1) list.push(saved);
     else list[index] = saved;
-    toast.success(index === -1 ? "Critère ajouté." : "Critère modifié.");
+    toast.success(t(index === -1 ? "criteria.added" : "criteria.saved"));
   }
 
   const deleteOpen = ref(false);
@@ -82,7 +85,7 @@
     );
     criteria.value = criteria.value?.filter((criterion) => criterion.id !== id);
     deleteOpen.value = false;
-    toast.success("Critère placé dans la corbeille.");
+    toast.success(t("criteria.deleted"));
   }
 </script>
 
@@ -91,12 +94,13 @@
   <BaseSkeleton v-else-if="!criteria" class="h-64 w-full rounded-md" />
   <div v-else class="flex flex-col gap-4">
     <div class="flex items-center justify-between gap-4">
-      <p class="text-ink-muted">
-        Note maximale :
-        <span class="font-medium text-ink-strong tabular-nums">{{ maxScore(criteria) }}</span>
-      </p>
+      <i18n-t keypath="criteria.maxScore" tag="p" class="text-ink-muted">
+        <template #score>
+          <span class="font-medium text-ink-strong tabular-nums">{{ maxScore(criteria) }}</span>
+        </template>
+      </i18n-t>
       <BaseButton v-if="editable" variant="primary" @click="openForm(null)">
-        <Plus />Ajouter un critère
+        <Plus />{{ $t("criteria.add") }}
       </BaseButton>
     </div>
 
@@ -104,12 +108,8 @@
       <BaseEmptyState
         v-if="!criteria.length"
         :icon="ListChecks"
-        title="Aucun critère"
-        :description="
-          editable
-            ? 'Ajoutez les critères sur lesquels les candidatures seront évaluées.'
-            : 'Cette formation n\'a pas encore de critère d\'évaluation.'
-        "
+        :title="$t('criteria.none')"
+        :description="$t(editable ? 'criteria.noneManager' : 'criteria.noneOther')"
       />
       <ol v-else class="divide-y divide-hairline">
         <li
@@ -126,7 +126,7 @@
             v-if="editable"
             type="button"
             class="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-ink-subtle hover:text-ink active:cursor-grabbing"
-            :aria-label="`Déplacer « ${criterion.title} » (flèches haut et bas)`"
+            :aria-label="$t('criteria.move', { title: criterion.title })"
             @pointerdown="reorder.onPointerDown($event, index)"
             @keydown="reorder.onKeyDown($event, index)"
           >
@@ -134,7 +134,7 @@
           </button>
           <div class="flex min-w-0 flex-1 flex-col gap-2 py-1">
             <h2 class="text-card-title text-ink-strong">{{ criterion.title }}</h2>
-            <ul class="flex flex-wrap gap-1.5" aria-label="Notes">
+            <ul class="flex flex-wrap gap-1.5" :aria-label="$t('criteria.marks')">
               <li v-for="mark in criterion.marks" :key="mark.id">
                 <BaseBadge>
                   {{ mark.label }}
@@ -147,7 +147,7 @@
             <BaseButton
               variant="ghost"
               size="icon"
-              :aria-label="`Modifier « ${criterion.title} »`"
+              :aria-label="$t('criteria.editOne', { title: criterion.title })"
               @click="openForm(criterion)"
             >
               <Pencil />
@@ -155,7 +155,7 @@
             <BaseButton
               variant="ghost"
               size="icon"
-              :aria-label="`Supprimer « ${criterion.title} »`"
+              :aria-label="$t('criteria.deleteOne', { title: criterion.title })"
               @click="confirmDelete(criterion)"
             >
               <Trash2 />
@@ -171,14 +171,13 @@
       :criterion="edited"
       @saved="onSaved"
     />
-    <BaseModal v-model:open="deleteOpen" title="Supprimer le critère" :error="deleteError">
-      <p>
-        « {{ deleted?.title }} » sera placé dans la corbeille et les grilles deviendront
-        incomplètes. Restauré dans les 30 jours, il leur rendra les notes choisies.
-      </p>
+    <BaseModal v-model:open="deleteOpen" :title="$t('criteria.deleteTitle')" :error="deleteError">
+      <p>{{ $t("criteria.deleteText", { title: deleted?.title ?? "", days: TRASH_DAYS }) }}</p>
       <template #actions>
-        <BaseButton @click="deleteOpen = false">Annuler</BaseButton>
-        <BaseButton variant="danger" :loading="deleting" @click="remove">Supprimer</BaseButton>
+        <BaseButton @click="deleteOpen = false">{{ $t("common.cancel") }}</BaseButton>
+        <BaseButton variant="danger" :loading="deleting" @click="remove">
+          {{ $t("common.delete") }}
+        </BaseButton>
       </template>
     </BaseModal>
   </div>
