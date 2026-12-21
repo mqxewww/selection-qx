@@ -2,6 +2,7 @@
   import { ClipboardList, Download, Plus, Search } from "@lucide/vue";
   import { parseResponse } from "hono/client";
   import { computed, onMounted, ref } from "vue";
+  import { useI18n } from "vue-i18n";
   import BaseBadge from "~web/components/BaseBadge.vue";
   import BaseButton from "~web/components/BaseButton.vue";
   import BaseCallout from "~web/components/BaseCallout.vue";
@@ -15,11 +16,12 @@
   import {
     type ApplicationSummary,
     canEditGrids,
-    outcomes,
+    outcomeTones,
   } from "~web/domains/applications/application";
   import { type Course, formatCapacity } from "~web/domains/courses/course";
   import type { Criterion } from "~web/domains/criteria/criterion";
   import { client } from "~web/libs/client";
+  import { formatNumber, locale } from "~web/libs/i18n";
 
   const course = defineModel<Course>("course", { required: true });
   const base = `/courses/${course.value.id}/applications`;
@@ -27,6 +29,7 @@
   const api = client.api.courses[":courseId"];
   const editable = computed(() => canEditGrids.value && !course.value.archivedAt);
   const toast = useToast();
+  const { t } = useI18n();
 
   const { error, run } = useApi();
   const applications = ref<ApplicationSummary[]>();
@@ -42,16 +45,14 @@
 
   type Compare = (a: ApplicationSummary, b: ApplicationSummary) => number;
   const byName: Compare = (a, b) =>
-    a.lastName.localeCompare(b.lastName, "fr") || a.firstName.localeCompare(b.firstName, "fr");
+    a.lastName.localeCompare(b.lastName, locale.value) ||
+    a.firstName.localeCompare(b.firstName, locale.value);
   const sorts = {
     // Incomplete grids have no rank: by name among themselves.
-    rank: {
-      label: "rang",
-      compare: (a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || byName(a, b),
-    },
-    name: { label: "nom", compare: byName },
-    number: { label: "numéro", compare: (a, b) => a.number - b.number },
-  } satisfies Record<string, { label: string; compare: Compare }>;
+    rank: (a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || byName(a, b),
+    name: byName,
+    number: (a, b) => a.number - b.number,
+  } satisfies Record<string, Compare>;
   const sort = ref<keyof typeof sorts>("rank");
   const search = ref("");
 
@@ -64,7 +65,7 @@
     const query = normalize(search.value.trim());
     return (applications.value ?? [])
       .filter((a) => normalize(`${a.number} ${a.lastName} ${a.firstName}`).includes(query))
-      .sort(sorts[sort.value].compare);
+      .sort(sorts[sort.value]);
   });
   const ranked = computed(() => shown.value.filter((a) => a.rank !== null));
   const incomplete = computed(() => shown.value.filter((a) => a.rank === null));
@@ -96,7 +97,9 @@
       const name = /filename\*=UTF-8''(.+)$/.exec(res.headers.get("Content-Disposition") ?? "");
       const link = document.createElement("a");
       link.href = URL.createObjectURL(await res.blob());
-      link.download = name?.[1] ? decodeURIComponent(name[1]) : "classement.csv";
+      link.download = name?.[1]
+        ? decodeURIComponent(name[1])
+        : t("applications.exportFallbackName");
       link.click();
       // Later, as FileSaver.js does: some browsers cancel a download whose URL is revoked at once.
       setTimeout(() => URL.revokeObjectURL(link.href), 40_000);
@@ -119,13 +122,13 @@
           v-model="search"
           type="search"
           class="pl-9 control"
-          aria-label="Rechercher par numéro ou nom"
-          placeholder="Numéro ou nom"
+          :aria-label="$t('applications.search')"
+          :placeholder="$t('applications.searchPlaceholder')"
         />
       </div>
-      <BaseSelect v-model="sort" aria-label="Trier par">
-        <option v-for="(option, key) in sorts" :key :value="key">
-          Trier par {{ option.label }}
+      <BaseSelect v-model="sort" :aria-label="$t('applications.sort')">
+        <option v-for="(_, key) in sorts" :key :value="key">
+          {{ $t(`applications.sortBy.${key}`) }}
         </option>
       </BaseSelect>
       <div class="flex gap-3 sm:ml-auto">
@@ -135,11 +138,11 @@
           :loading="exporting"
           @click="exportCsv"
         >
-          <Download />Exporter en CSV
+          <Download />{{ $t("applications.export") }}
         </BaseButton>
         <RouterLink v-if="editable" v-slot="{ navigate }" :to="`${base}/new`" custom>
           <BaseButton variant="primary" @click="navigate">
-            <Plus />Nouvelle candidature
+            <Plus />{{ $t("applications.new") }}
           </BaseButton>
         </RouterLink>
       </div>
@@ -148,35 +151,35 @@
     <BaseCard v-if="!applications.length">
       <BaseEmptyState
         :icon="ClipboardList"
-        title="Aucune candidature"
-        :description="
-          editable
-            ? 'Ajoutez une candidature pour remplir sa grille d\'évaluation.'
-            : 'Les candidatures évaluées apparaîtront ici.'
-        "
+        :title="$t('applications.none')"
+        :description="$t(editable ? 'applications.noneEditor' : 'applications.noneOther')"
       />
     </BaseCard>
     <template v-else>
       <p class="text-ink-muted tabular-nums">
-        {{ accepted }} acceptée{{ accepted > 1 ? "s" : "" }} pour {{ formatCapacity(course) }} ·
-        {{ waiting }} en liste d'attente
+        {{
+          $t("applications.summary", {
+            accepted: t("applications.acceptedCount", { n: formatNumber(accepted) }, accepted),
+            capacity: formatCapacity(course),
+            waiting: formatNumber(waiting),
+          })
+        }}
       </p>
       <BaseCallout v-if="exceededBy > 0" tone="warning">
-        Capacité dépassée de {{ exceededBy }} : les candidatures à égalité au dernier rang retenu
-        sont toutes acceptées.
+        {{ $t("applications.capacityExceeded", { n: formatNumber(exceededBy) }) }}
       </BaseCallout>
 
       <p v-if="!shown.length" class="text-ink-muted">
-        Aucune candidature ne correspond à « {{ search }} ».
+        {{ $t("applications.noMatch", { search }) }}
       </p>
       <BaseTable v-if="ranked.length">
         <thead>
           <tr>
-            <th scope="col" class="text-right">Rang</th>
-            <th scope="col" class="text-right">N°</th>
-            <th scope="col">Candidat</th>
-            <th scope="col" class="text-right">Score</th>
-            <th scope="col">Résultat</th>
+            <th scope="col" class="text-right">{{ $t("applications.rank") }}</th>
+            <th scope="col" class="text-right">{{ $t("applications.number") }}</th>
+            <th scope="col">{{ $t("applications.applicant") }}</th>
+            <th scope="col" class="text-right">{{ $t("applications.score") }}</th>
+            <th scope="col">{{ $t("applications.outcome") }}</th>
           </tr>
         </thead>
         <tbody>
@@ -193,8 +196,8 @@
             </td>
             <td class="text-right tabular-nums max-sm:hidden">{{ application.score }}</td>
             <td class="w-36">
-              <BaseBadge v-if="application.outcome" :tone="outcomes[application.outcome].tone">
-                {{ outcomes[application.outcome].label }}
+              <BaseBadge v-if="application.outcome" :tone="outcomeTones[application.outcome]">
+                {{ $t(`outcomes.${application.outcome}`) }}
               </BaseBadge>
             </td>
           </tr>
@@ -203,18 +206,16 @@
 
       <section v-if="incomplete.length" class="flex flex-col gap-3" aria-labelledby="incomplete">
         <h2 id="incomplete" class="text-card-title text-ink-strong">
-          À compléter
-          <span class="text-ink-muted tabular-nums">({{ incomplete.length }})</span>
+          {{ $t("applications.incomplete") }}
+          <span class="text-ink-muted tabular-nums">({{ formatNumber(incomplete.length) }})</span>
         </h2>
-        <p class="text-ink-muted">
-          Ces grilles ne sont pas classées tant qu'un critère n'a pas de note.
-        </p>
+        <p class="text-ink-muted">{{ $t("applications.incompleteHelp") }}</p>
         <BaseTable>
           <thead>
             <tr>
-              <th scope="col" class="text-right">N°</th>
-              <th scope="col">Candidat</th>
-              <th scope="col">Critères sans note</th>
+              <th scope="col" class="text-right">{{ $t("applications.number") }}</th>
+              <th scope="col">{{ $t("applications.applicant") }}</th>
+              <th scope="col">{{ $t("applications.missingCriteria") }}</th>
             </tr>
           </thead>
           <tbody>

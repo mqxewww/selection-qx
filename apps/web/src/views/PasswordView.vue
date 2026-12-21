@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { parseResponse } from "hono/client";
   import { nextTick, ref, useTemplateRef } from "vue";
+  import { useI18n } from "vue-i18n";
   import { useRouter } from "vue-router";
   import BaseButton from "~web/components/BaseButton.vue";
   import BaseCallout from "~web/components/BaseCallout.vue";
@@ -13,6 +14,7 @@
 
   const router = useRouter();
   const toast = useToast();
+  const { t } = useI18n();
   const { loading, error, run } = useApi();
   // Read once: the flag turns false when the request succeeds, before leaving the page.
   const firstSignIn = user.value?.mustChangePassword ?? false;
@@ -40,7 +42,7 @@
         }),
       ),
     );
-    toast.success("Mot de passe enregistré.");
+    toast.success(t("password.saved"));
     router.push("/");
   }
 </script>
@@ -49,12 +51,9 @@
   <div class="mx-auto flex max-w-sm flex-col gap-8">
     <div class="flex flex-col gap-2">
       <h1 class="font-display text-page-title text-ink-strong">
-        {{ firstSignIn ? "Choisir un mot de passe" : "Changer mon mot de passe" }}
+        {{ $t(firstSignIn ? "password.choose" : "password.change") }}
       </h1>
-      <p v-if="firstSignIn" class="text-ink-muted">
-        Le code à usage unique ne sert qu'à la première connexion : choisissez votre mot de passe
-        pour continuer.
-      </p>
+      <p v-if="firstSignIn" class="text-ink-muted">{{ $t("password.firstSignIn") }}</p>
     </div>
     <BaseCard>
       <form class="flex flex-col gap-6 p-6" @submit.prevent="submit">
@@ -67,7 +66,7 @@
           hidden
           readonly
         />
-        <BaseField v-if="!firstSignIn" v-slot="field" label="Mot de passe actuel" required>
+        <BaseField v-if="!firstSignIn" v-slot="field" :label="$t('password.current')" required>
           <input
             v-bind="field"
             v-model="currentPassword"
@@ -79,8 +78,8 @@
         </BaseField>
         <BaseField
           v-slot="field"
-          label="Nouveau mot de passe"
-          helper="10 caractères minimum."
+          :label="$t('password.new')"
+          :helper="$t('password.newHelper')"
           required
         >
           <input
@@ -95,8 +94,8 @@
         </BaseField>
         <BaseField
           v-slot="field"
-          label="Confirmation"
-          :error="mismatch ? 'Les deux mots de passe sont différents.' : null"
+          :label="$t('password.confirmation')"
+          :error="mismatch ? $t('password.mismatch') : null"
           required
         >
           <input
@@ -111,8 +110,12 @@
         </BaseField>
         <BaseCallout v-if="error" tone="error" role="alert">{{ error }}</BaseCallout>
         <div class="flex justify-end gap-2">
-          <BaseButton v-if="!firstSignIn" @click="router.push('/')">Annuler</BaseButton>
-          <BaseButton type="submit" variant="primary" :loading>Enregistrer</BaseButton>
+          <BaseButton v-if="!firstSignIn" @click="router.push('/')">
+            {{ $t("common.cancel") }}
+          </BaseButton>
+          <BaseButton type="submit" variant="primary" :loading>
+            {{ $t("common.save") }}
+          </BaseButton>
         </div>
       </form>
     </BaseCard>

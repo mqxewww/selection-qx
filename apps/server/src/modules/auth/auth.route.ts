@@ -4,6 +4,7 @@ import { deleteCookie } from "hono/cookie";
 import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "~server/app";
 import { sessions, signInFailures, users } from "~server/db/schema";
+import { msg } from "~server/i18n";
 import { passwordInput, signInInput } from "~server/modules/auth/auth.schema";
 import { createSession, SESSION_COOKIE, setSessionCookie } from "~server/modules/auth/session";
 import { publicUserColumns } from "~server/modules/users/users.service";
@@ -36,7 +37,7 @@ export const signInRoute = new Hono<AppEnv>().post(
       0;
     if (failures(loginKey) >= MAX_FAILURES_PER_LOGIN || failures(ipKey) >= MAX_FAILURES_PER_IP) {
       throw new HTTPException(429, {
-        message: "Trop de tentatives de connexion. Réessayez dans quelques minutes.",
+        message: msg.tooManySignIns,
       });
     }
 
@@ -49,9 +50,9 @@ export const signInRoute = new Hono<AppEnv>().post(
       db.insert(signInFailures)
         .values([loginKey, ipKey].map((key) => ({ key, failedAt: new Date() })))
         .run();
-      throw new HTTPException(401, { message: "Identifiant ou mot de passe incorrect." });
+      throw new HTTPException(401, { message: msg.wrongCredentials });
     }
-    if (!user.active) throw new HTTPException(403, { message: "Ce compte est désactivé." });
+    if (!user.active) throw new HTTPException(403, { message: msg.accountDisabled });
 
     db.delete(signInFailures).where(eq(signInFailures.key, loginKey)).run();
     setSessionCookie(c, createSession(db, user.id));
@@ -81,8 +82,7 @@ export const authRoute = new Hono<AppEnv>()
         currentPassword &&
         stored &&
         (await Bun.password.verify(currentPassword, stored.passwordHash));
-      if (!valid)
-        throw new HTTPException(400, { message: "Le mot de passe actuel est incorrect." });
+      if (!valid) throw new HTTPException(400, { message: msg.wrongCurrentPassword });
     }
 
     db.update(users)

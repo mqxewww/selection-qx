@@ -2,6 +2,7 @@ import { and, asc, eq, isNull, type SQL } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import type { Db } from "~server/db";
 import { criteria, marks } from "~server/db/schema";
+import { msg } from "~server/i18n";
 
 export const activeIn = (courseId: number) =>
   and(eq(criteria.courseId, courseId), isNull(criteria.deletedAt));
@@ -36,6 +37,6 @@ export function listCriteria(db: Db, where: SQL | undefined) {
 
 export function findCriterion(db: Db, courseId: number, criterionId: number) {
   const [criterion] = listCriteria(db, and(activeIn(courseId), eq(criteria.id, criterionId)));
-  if (!criterion) throw new HTTPException(404, { message: "Critère introuvable." });
+  if (!criterion) throw new HTTPException(404, { message: msg.criterionNotFound });
   return criterion;
 }

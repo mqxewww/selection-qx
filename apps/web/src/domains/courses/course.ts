@@ -2,6 +2,7 @@ import type { InferResponseType } from "hono/client";
 import { computed } from "vue";
 import { user } from "~web/domains/auth/session";
 import type { client } from "~web/libs/client";
+import { formatDate, formatNumber, t } from "~web/libs/i18n";
 
 export type Course = InferResponseType<(typeof client.api.courses)[":id"]["$get"], 200>;
 
@@ -9,11 +10,14 @@ export const canManageCourses = computed(
   () => user.value?.role === "admin" || user.value?.role === "secretariat",
 );
 
-/** `2026-09-01` → `01/09/2026`, without going through a Date and its time zone. */
-const frenchDate = (date: string) => date.split("-").reverse().join("/");
+// A calendar date (`2026-09-01`) read at local midnight, so the time zone cannot shift its day.
+const calendarDate = (date: string) => formatDate(`${date}T00:00`);
 
 export const formatPeriod = (course: Course) =>
-  `Du ${frenchDate(course.periodStart)} au ${frenchDate(course.periodEnd)}`;
+  t("course.period", {
+    start: calendarDate(course.periodStart),
+    end: calendarDate(course.periodEnd),
+  });
 
 export const formatCapacity = (course: Course) =>
-  `${course.capacity} place${course.capacity > 1 ? "s" : ""}`;
+  t("course.capacityCount", { n: formatNumber(course.capacity) }, course.capacity);

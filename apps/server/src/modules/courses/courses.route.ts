@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "~server/app";
 import { applications, courses } from "~server/db/schema";
+import { msg } from "~server/i18n";
 import { requireRole } from "~server/modules/auth/session";
 import { courseInput, courseListQuery } from "~server/modules/courses/courses.schema";
 import {
@@ -18,7 +19,7 @@ import { idParam, validate } from "~server/validate";
 
 const PAGE_SIZE = 12;
 
-const notFound = () => new HTTPException(404, { message: "Formation introuvable." });
+const notFound = () => new HTTPException(404, { message: msg.courseNotFound });
 const canManage = requireRole("admin", "secretariat");
 
 export const coursesRoute = new Hono<AppEnv>()
@@ -52,7 +53,7 @@ export const coursesRoute = new Hono<AppEnv>()
     const { image } = findCourse(c.var.db, c.req.valid("param").id);
     const file = image ? Bun.file(join(c.var.uploadsDir, image)) : null;
     if (!file || !(await file.exists())) {
-      throw new HTTPException(404, { message: "Image introuvable." });
+      throw new HTTPException(404, { message: msg.imageNotFound });
     }
     // The web app puts the file name in the URL: a replaced image gets a new URL.
     return new Response(file, {

@@ -2,14 +2,17 @@ import { describe, expect, test } from "bun:test";
 import { HTTPException } from "hono/http-exception";
 import { type ApiError, createApp } from "~server/app";
 import { createTestDb } from "~server/db/test-db";
+import { catalogs, msg } from "~server/i18n";
 import { signedInAs } from "~server/modules/auth/test-session";
-import { INVALID_REQUEST } from "~server/validate";
 
 const db = createTestDb();
 const { headers } = signedInAs(db, "evaluator");
 const app = createApp(db)
   .get("/conflict", () => {
     throw new HTTPException(409, { message: "Déjà utilisé." });
+  })
+  .get("/locked", () => {
+    throw new HTTPException(409, { message: msg.gridLocked, cause: { name: "Éva Luatrice" } });
   })
   .get("/crash", () => {
     throw new Error("secret detail");
@@ -37,6 +40,34 @@ describe("app", () => {
     expect((await res.json()) as ApiError).toEqual({ error: { message: "Déjà utilisé." } });
   });
 
+  test("a message key is translated by Accept-Language, French by default", async () => {
+    const message = async (acceptLanguage?: string) => {
+      const res = await app.request("/api/locked", {
+        headers: { ...headers, ...(acceptLanguage && { "Accept-Language": acceptLanguage }) },
+      });
+      return ((await res.json()) as ApiError).error.message;
+    };
+
+    expect(await message()).toBe(
+      "Impossible de modifier cette grille car Éva Luatrice la modifie déjà.",
+    );
+    expect(await message("en-US,en;q=0.9")).toBe(
+      "This grid cannot be changed because Éva Luatrice is already editing it.",
+    );
+    expect(await message("de-DE,en;q=0.5")).toStartWith("This grid");
+    expect(await message("de-DE")).toStartWith("Impossible");
+  });
+
+  test("a validation message is translated too", async () => {
+    const res = await app.request("/api/auth/sign-in", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept-Language": "en" },
+      body: JSON.stringify({ login: "", password: "x" }),
+    });
+
+    expect(await res.json()).toEqual({ error: { message: "Enter your username." } });
+  });
+
   test("an unexpected error answers 500 without leaking its detail", async () => {
     const res = await app.request("/api/crash", { headers });
 
@@ -54,6 +85,6 @@ describe("app", () => {
     });
 
     expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: { message: INVALID_REQUEST } });
+    expect(await res.json()).toEqual({ error: { message: catalogs.fr.invalidRequest } });
   });
 });

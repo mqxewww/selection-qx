@@ -2,6 +2,7 @@ import { and, eq, isNull, lt, max, or } from "drizzle-orm";
 import { Hono } from "hono";
 import type { AppEnv } from "~server/app";
 import { applications } from "~server/db/schema";
+import { msg, translate } from "~server/i18n";
 import {
   applicationInput,
   applicationParam,
@@ -38,10 +39,13 @@ export const applicationsRoute = new Hono<AppEnv>()
   // Registered before `/:applicationId`, which would otherwise take "export" as an id.
   .get("/export", validate("param", courseParam), (c) => {
     const course = findCourse(c.var.db, c.req.valid("param").courseId);
-    const name = `${course.title.replace(/[\\/:*?"<>|\p{Cc}]/gu, "_")}-classement-${localDate()}.csv`;
+    const name = translate(c.var.language, msg.csvFileName, {
+      course: course.title.replace(/[\\/:*?"<>|\p{Cc}]/gu, "_"),
+      date: localDate(),
+    });
     // `filename` is the ASCII fallback of `filename*` for old clients.
     const ascii = name.normalize("NFD").replace(/[^\x20-\x7e]/g, "");
-    return c.body(rankingCsv(c.var.db, course), 200, {
+    return c.body(rankingCsv(c.var.db, course, c.var.language), 200, {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`,
     });

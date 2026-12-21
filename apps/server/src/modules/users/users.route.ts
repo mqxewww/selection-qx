@@ -3,12 +3,13 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "~server/app";
 import { sessions, users } from "~server/db/schema";
+import { msg } from "~server/i18n";
 import { requireRole } from "~server/modules/auth/session";
 import { userInput, userPatch } from "~server/modules/users/users.schema";
 import { createUser, generateCode, publicUserColumns } from "~server/modules/users/users.service";
 import { idParam, validate } from "~server/validate";
 
-const notFound = () => new HTTPException(404, { message: "Compte introuvable." });
+const notFound = () => new HTTPException(404, { message: msg.accountNotFound });
 
 export const usersRoute = new Hono<AppEnv>()
   .use(requireRole("admin"))
@@ -32,11 +33,11 @@ export const usersRoute = new Hono<AppEnv>()
     // The acting admin stays an active admin, so there is always at least one.
     if (id === me.id && (patch.active === false || (patch.role && patch.role !== "admin"))) {
       throw new HTTPException(400, {
-        message: "Vous ne pouvez pas désactiver votre propre compte ni changer son rôle.",
+        message: msg.ownAccountLocked,
       });
     }
     if (Object.keys(patch).length === 0)
-      throw new HTTPException(400, { message: "Rien à modifier." });
+      throw new HTTPException(400, { message: msg.nothingToChange });
 
     const user = db
       .update(users)
@@ -52,7 +53,7 @@ export const usersRoute = new Hono<AppEnv>()
     const { id } = c.req.valid("param");
     if (id === c.var.user.id) {
       throw new HTTPException(400, {
-        message: "Changez votre mot de passe depuis « Mon mot de passe ».",
+        message: msg.ownAccountReset,
       });
     }
 

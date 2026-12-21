@@ -1,48 +1,37 @@
 import { z } from "zod";
+import { msg } from "~server/i18n";
 
 const id = z.coerce.number().int().positive();
 
 export const courseParam = z.object({ courseId: id });
 export const criterionParam = z.object({ courseId: id, criterionId: id });
 
-export const CRITERION_CHANGED = "Ce critère a changé entre-temps, veuillez recharger la page.";
-
-const valueError = "La valeur d'une note doit être un nombre entier entre -9 et 9.";
-
 /** Marks in display order; a mark without `id` is new, a current mark left out is deleted. */
 export const criterionInput = z.object({
-  title: z
-    .string()
-    .trim()
-    .min(1, "Indiquez un titre.")
-    .max(200, "Le titre ne doit pas dépasser 200 caractères."),
+  title: z.string().trim().min(1, msg.titleRequired).max(200, msg.titleTooLong),
   marks: z
     .array(
       z.object({
         id: id.optional(),
-        label: z
-          .string()
-          .trim()
-          .min(1, "Chaque note doit avoir un libellé.")
-          .max(100, "Le libellé d'une note ne doit pas dépasser 100 caractères."),
+        label: z.string().trim().min(1, msg.markLabelRequired).max(100, msg.markLabelTooLong),
         value: z
-          .number({ error: valueError })
-          .int(valueError)
-          .min(-9, valueError)
-          .max(9, valueError),
+          .number({ error: msg.markValueInvalid })
+          .int(msg.markValueInvalid)
+          .min(-9, msg.markValueInvalid)
+          .max(9, msg.markValueInvalid),
       }),
     )
-    .min(2, "Un critère doit avoir au moins deux notes.")
-    .max(10, "Un critère ne peut pas avoir plus de dix notes.")
+    .min(2, msg.tooFewMarks)
+    .max(10, msg.tooManyMarks)
     .refine((marks) => new Set(marks.map((mark) => mark.value)).size === marks.length, {
-      message: "Deux notes d'un même critère ne peuvent pas avoir la même valeur.",
+      message: msg.duplicateMarkValue,
     })
     .refine(
       (marks) => {
         const ids = marks.flatMap((mark) => (mark.id ? [mark.id] : []));
         return new Set(ids).size === ids.length;
       },
-      { message: CRITERION_CHANGED },
+      { message: msg.criterionChanged },
     ),
 });
 

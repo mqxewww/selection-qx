@@ -2,6 +2,7 @@
   import { Pencil, Plus, RotateCcwKey } from "@lucide/vue";
   import { parseResponse } from "hono/client";
   import { onMounted, ref } from "vue";
+  import { useI18n } from "vue-i18n";
   import BaseBadge from "~web/components/BaseBadge.vue";
   import BaseButton from "~web/components/BaseButton.vue";
   import BaseCallout from "~web/components/BaseCallout.vue";
@@ -13,10 +14,11 @@
   import AccountCodeModal from "~web/domains/accounts/AccountCodeModal.vue";
   import AccountFormModal from "~web/domains/accounts/AccountFormModal.vue";
   import type { Account, IssuedCode } from "~web/domains/accounts/account";
-  import { roleLabels, user } from "~web/domains/auth/session";
+  import { user } from "~web/domains/auth/session";
   import { client } from "~web/libs/client";
 
   const toast = useToast();
+  const { t } = useI18n();
   const { loading, error, run } = useApi();
   const accounts = ref<Account[]>([]);
 
@@ -42,7 +44,7 @@
 
   function onUpdated(account: Account) {
     if (account.id === user.value?.id) user.value = account;
-    toast.success("Compte modifié.");
+    toast.success(t("accounts.saved"));
     load();
   }
 
@@ -67,8 +69,10 @@
 <template>
   <div class="flex flex-col gap-8">
     <div class="flex items-center justify-between gap-4">
-      <h1 class="font-display text-page-title text-ink-strong">Comptes</h1>
-      <BaseButton variant="primary" @click="openForm(null)"><Plus />Créer un compte</BaseButton>
+      <h1 class="font-display text-page-title text-ink-strong">{{ $t("pages.accounts") }}</h1>
+      <BaseButton variant="primary" @click="openForm(null)">
+        <Plus />{{ $t("accounts.create") }}
+      </BaseButton>
     </div>
 
     <BaseCallout v-if="error" tone="error" role="alert">{{ error }}</BaseCallout>
@@ -76,30 +80,32 @@
     <BaseTable v-else>
       <thead>
         <tr>
-          <th scope="col">Nom</th>
-          <th scope="col">Identifiant</th>
-          <th scope="col">Rôle</th>
-          <th scope="col">Statut</th>
-          <th scope="col"><span class="sr-only">Actions</span></th>
+          <th scope="col">{{ $t("common.lastName") }}</th>
+          <th scope="col">{{ $t("accounts.login") }}</th>
+          <th scope="col">{{ $t("accounts.role") }}</th>
+          <th scope="col">{{ $t("accounts.status") }}</th>
+          <th scope="col"><span class="sr-only">{{ $t("common.actions") }}</span></th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="account in accounts" :key="account.id">
           <td>{{ account.lastName }} {{ account.firstName }}</td>
           <td class="font-mono text-code">{{ account.login }}</td>
-          <td>{{ roleLabels[account.role] }}</td>
+          <td>{{ $t(`roles.${account.role}`) }}</td>
           <td>
-            <BaseBadge v-if="!account.active">Désactivé</BaseBadge>
+            <BaseBadge v-if="!account.active">{{ $t("accounts.disabled") }}</BaseBadge>
             <BaseBadge v-else-if="account.mustChangePassword" tone="warning">
-              Première connexion à faire
+              {{ $t("accounts.firstSignInPending") }}
             </BaseBadge>
-            <BaseBadge v-else tone="success">Actif</BaseBadge>
+            <BaseBadge v-else tone="success">{{ $t("accounts.active") }}</BaseBadge>
           </td>
           <td class="text-right whitespace-nowrap">
             <BaseButton
               variant="ghost"
               size="icon"
-              :aria-label="`Modifier le compte de ${account.firstName} ${account.lastName}`"
+              :aria-label="
+                $t('accounts.editOne', { name: `${account.firstName} ${account.lastName}` })
+              "
               @click="openForm(account)"
             >
               <Pencil />
@@ -108,7 +114,9 @@
               v-if="account.id !== user?.id"
               variant="ghost"
               size="icon"
-              :aria-label="`Réinitialiser le compte de ${account.firstName} ${account.lastName}`"
+              :aria-label="
+                $t('accounts.resetOne', { name: `${account.firstName} ${account.lastName}` })
+              "
               @click="confirmReset(account)"
             >
               <RotateCcwKey />
@@ -125,15 +133,17 @@
       @updated="onUpdated"
     />
     <AccountCodeModal v-model:open="codeOpen" :issued />
-    <BaseModal v-model:open="resetOpen" title="Réinitialiser le compte" :error="resetError">
+    <BaseModal v-model:open="resetOpen" :title="$t('accounts.resetTitle')" :error="resetError">
       <p>
-        {{ resetTarget?.firstName }} {{ resetTarget?.lastName }} recevra un nouveau code à usage
-        unique. Son mot de passe actuel ne fonctionnera plus et ses sessions ouvertes seront
-        fermées.
+        {{
+          $t("accounts.resetText", { name: `${resetTarget?.firstName} ${resetTarget?.lastName}` })
+        }}
       </p>
       <template #actions>
-        <BaseButton @click="resetOpen = false">Annuler</BaseButton>
-        <BaseButton variant="danger" :loading="resetting" @click="reset">Réinitialiser</BaseButton>
+        <BaseButton @click="resetOpen = false">{{ $t("common.cancel") }}</BaseButton>
+        <BaseButton variant="danger" :loading="resetting" @click="reset">
+          {{ $t("accounts.reset") }}
+        </BaseButton>
       </template>
     </BaseModal>
   </div>

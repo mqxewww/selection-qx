@@ -1,34 +1,29 @@
 import { z } from "zod";
-
-const capacityError = "La capacité doit être un nombre entier de places, entre 1 et 10 000.";
+import { msg } from "~server/i18n";
 
 export const courseInput = z
   .object({
-    title: z
-      .string()
-      .trim()
-      .min(1, "Indiquez un titre.")
-      .max(200, "Le titre ne doit pas dépasser 200 caractères."),
+    title: z.string().trim().min(1, msg.titleRequired).max(200, msg.titleTooLong),
     description: z
       .string()
       .trim()
-      .min(1, "Indiquez une description.")
-      .max(5000, "La description ne doit pas dépasser 5 000 caractères."),
+      .min(1, msg.descriptionRequired)
+      .max(5000, msg.descriptionTooLong),
     capacity: z.coerce
-      .number({ error: capacityError })
-      .int(capacityError)
-      .positive(capacityError)
-      .max(10_000, capacityError),
-    periodStart: z.iso.date("Indiquez une date de début valide."),
-    periodEnd: z.iso.date("Indiquez une date de fin valide."),
+      .number({ error: msg.capacityInvalid })
+      .int(msg.capacityInvalid)
+      .positive(msg.capacityInvalid)
+      .max(10_000, msg.capacityInvalid),
+    periodStart: z.iso.date(msg.periodStartInvalid),
+    periodEnd: z.iso.date(msg.periodEndInvalid),
     // The format is checked from the file's bytes when it is saved.
     image: z
       .file()
-      .max(5 * 1024 * 1024, "L'image ne doit pas dépasser 5 Mo.")
+      .max(5 * 1024 * 1024, msg.imageTooLarge)
       .optional(),
   })
   .refine((course) => course.periodStart <= course.periodEnd, {
-    message: "La date de fin ne peut pas précéder la date de début.",
+    message: msg.periodEndBeforeStart,
     path: ["periodEnd"],
   });
 

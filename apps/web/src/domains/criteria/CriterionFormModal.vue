@@ -63,12 +63,12 @@
 <template>
   <BaseModal
     v-model:open="open"
-    :title="criterion ? 'Modifier le critère' : 'Ajouter un critère'"
+    :title="$t(criterion ? 'criterionForm.edit' : 'criterionForm.create')"
     :error
     wide
   >
     <form id="criterion-form" class="flex flex-col gap-6" @submit.prevent="submit">
-      <BaseField v-slot="field" label="Titre" required>
+      <BaseField v-slot="field" :label="$t('common.title')" required>
         <input
           v-bind="field"
           v-model="form.title"
@@ -80,7 +80,7 @@
       </BaseField>
 
       <fieldset class="flex flex-col gap-3">
-        <legend class="mb-1.5 text-label text-ink">Notes</legend>
+        <legend class="mb-1.5 text-label text-ink">{{ $t("criterionForm.marks") }}</legend>
         <ol class="flex flex-col gap-2">
           <li
             v-for="(mark, index) in form.marks"
@@ -95,7 +95,7 @@
             <button
               type="button"
               class="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-ink-subtle hover:text-ink active:cursor-grabbing"
-              :aria-label="`Déplacer la note ${index + 1} (flèches haut et bas)`"
+              :aria-label="$t('criterionForm.moveMark', { n: index + 1 })"
               @pointerdown="reorder.onPointerDown($event, index)"
               @keydown="reorder.onKeyDown($event, index)"
             >
@@ -104,8 +104,8 @@
             <input
               v-model="mark.label"
               class="control"
-              :aria-label="`Libellé de la note ${index + 1}`"
-              placeholder="Libellé"
+              :aria-label="$t('criterionForm.markLabel', { n: index + 1 })"
+              :placeholder="$t('criterionForm.labelPlaceholder')"
               maxlength="100"
               required
             />
@@ -113,8 +113,8 @@
               v-model="mark.value"
               type="number"
               class="w-24 shrink-0 text-right tabular-nums control [&::-webkit-inner-spin-button]:ml-2"
-              :aria-label="`Valeur de la note ${index + 1}`"
-              placeholder="Valeur"
+              :aria-label="$t('criterionForm.markValue', { n: index + 1 })"
+              :placeholder="$t('criterionForm.valuePlaceholder')"
               min="-9"
               max="9"
               step="1"
@@ -123,7 +123,7 @@
             <BaseButton
               variant="ghost"
               size="icon"
-              :aria-label="`Supprimer la note ${index + 1}`"
+              :aria-label="$t('criterionForm.deleteMark', { n: index + 1 })"
               :disabled="form.marks.length <= MIN_MARKS"
               @click="form.marks.splice(index, 1)"
             >
@@ -137,17 +137,17 @@
           :disabled="form.marks.length >= MAX_MARKS"
           @click="form.marks.push(row())"
         >
-          <Plus />Ajouter une note
+          <Plus />{{ $t("criterionForm.addMark") }}
         </BaseButton>
         <p v-if="criterion" class="text-label text-ink-muted">
-          Supprimer une note est définitif : elle est retirée des grilles qui l'utilisaient.
+          {{ $t("criterionForm.deleteWarning") }}
         </p>
       </fieldset>
     </form>
     <template #actions>
-      <BaseButton @click="open = false">Annuler</BaseButton>
+      <BaseButton @click="open = false">{{ $t("common.cancel") }}</BaseButton>
       <BaseButton type="submit" form="criterion-form" variant="primary" :loading>
-        {{ criterion ? "Enregistrer" : "Ajouter le critère" }}
+        {{ $t(criterion ? "common.save" : "criterionForm.submitCreate") }}
       </BaseButton>
     </template>
   </BaseModal>

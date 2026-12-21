@@ -34,7 +34,7 @@
     class="fixed top-2 left-2 z-50 -translate-y-[200%] rounded-sm bg-primary px-3 py-2 font-medium text-on-primary focus:translate-y-0"
     @click.prevent="main?.focus()"
   >
-    Aller au contenu
+    {{ $t("app.skipToContent") }}
   </a>
   <AppHeader v-if="user" />
   <main id="main" ref="main" tabindex="-1" class="mx-auto max-w-6xl px-6 py-12 outline-none">

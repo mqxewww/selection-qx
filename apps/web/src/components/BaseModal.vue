@@ -58,7 +58,12 @@
     <div class="flex flex-col gap-6 p-6">
       <header class="flex items-start justify-between gap-4">
         <h2 :id="titleId" class="font-display text-section-title text-ink-strong">{{ title }}</h2>
-        <BaseButton variant="ghost" size="icon" aria-label="Fermer" @click="open = false">
+        <BaseButton
+          variant="ghost"
+          size="icon"
+          :aria-label="$t('common.close')"
+          @click="open = false"
+        >
           <X />
         </BaseButton>
       </header>

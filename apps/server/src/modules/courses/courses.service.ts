@@ -4,6 +4,7 @@ import { and, eq, inArray, isNull, lt } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import type { Db } from "~server/db";
 import { courses } from "~server/db/schema";
+import { msg } from "~server/i18n";
 
 export const courseColumns = {
   id: courses.id,
@@ -57,7 +58,7 @@ export function archiveEndedCourses(db: Db, now = new Date()) {
 /** The course, unless it is missing or in the trash. */
 export function findCourse(db: Db, id: number) {
   const course = db.select(courseColumns).from(courses).where(existing(id)).get();
-  if (!course) throw new HTTPException(404, { message: "Formation introuvable." });
+  if (!course) throw new HTTPException(404, { message: msg.courseNotFound });
   return course;
 }
 
@@ -66,7 +67,7 @@ export function findWritableCourse(db: Db, id: number) {
   const course = findCourse(db, id);
   if (course.archivedAt) {
     throw new HTTPException(409, {
-      message: "Impossible de modifier cette formation car elle est archivée.",
+      message: msg.courseArchived,
     });
   }
   return course;
@@ -98,7 +99,7 @@ export async function writeWithImage<T>(
   if (file) {
     const extension = await imageExtension(file);
     if (!extension) {
-      throw new HTTPException(400, { message: "L'image doit être au format JPEG, PNG ou WebP." });
+      throw new HTTPException(400, { message: msg.imageFormat });
     }
     image = `${crypto.randomUUID()}.${extension}`;
     await Bun.write(join(uploadsDir, image), file);

@@ -34,13 +34,11 @@
     <div class="flex flex-col items-center gap-3 text-center">
       <img src="/favicon.svg" alt="" class="size-12" />
       <h1 class="font-display text-page-title text-ink-strong">SelectionQX</h1>
-      <p class="text-ink-muted">
-        Connectez-vous avec l'identifiant fourni par votre administrateur.
-      </p>
+      <p class="text-ink-muted">{{ $t("signIn.intro") }}</p>
     </div>
     <BaseCard>
       <form class="flex flex-col gap-6 p-6" @submit.prevent="submit">
-        <BaseField v-slot="field" label="Identifiant" required>
+        <BaseField v-slot="field" :label="$t('signIn.login')" required>
           <input
             v-bind="field"
             v-model="login"
@@ -53,8 +51,8 @@
         </BaseField>
         <BaseField
           v-slot="field"
-          label="Mot de passe"
-          helper="À la première connexion, saisissez le code à usage unique."
+          :label="$t('signIn.password')"
+          :helper="$t('signIn.passwordHelper')"
           required
         >
           <input
@@ -67,7 +65,7 @@
           />
         </BaseField>
         <BaseCallout v-if="error" tone="error" role="alert">{{ error }}</BaseCallout>
-        <BaseButton type="submit" variant="primary" :loading>Se connecter</BaseButton>
+        <BaseButton type="submit" variant="primary" :loading>{{ $t("signIn.submit") }}</BaseButton>
       </form>
     </BaseCard>
   </div>

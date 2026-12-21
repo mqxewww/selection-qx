@@ -9,24 +9,21 @@
 </script>
 
 <template>
-  <BaseModal v-model:open="open" title="Code à usage unique">
+  <BaseModal v-model:open="open" :title="$t('accountCode.title')">
     <template v-if="issued">
       <p>
-        Transmettez ces informations à {{ issued.user.firstName }} {{ issued.user.lastName }}. À sa
-        première connexion, la personne choisira son mot de passe.
+        {{ $t("accountCode.intro", { name: `${issued.user.firstName} ${issued.user.lastName}` }) }}
       </p>
       <dl class="grid grid-cols-[auto_1fr] items-baseline gap-x-6 gap-y-3">
-        <dt class="text-label text-ink-muted">Identifiant</dt>
+        <dt class="text-label text-ink-muted">{{ $t("accounts.login") }}</dt>
         <dd class="font-mono text-code text-ink-strong select-all">{{ issued.user.login }}</dd>
-        <dt class="text-label text-ink-muted">Code</dt>
+        <dt class="text-label text-ink-muted">{{ $t("accountCode.code") }}</dt>
         <dd class="font-mono text-stat text-ink-strong select-all">{{ issued.code }}</dd>
       </dl>
-      <BaseCallout tone="warning"
-        >Ce code ne sera plus affiché après la fermeture de cette fenêtre.</BaseCallout
-      >
+      <BaseCallout tone="warning">{{ $t("accountCode.warning") }}</BaseCallout>
     </template>
     <template #actions>
-      <BaseButton variant="primary" @click="open = false">J'ai noté le code</BaseButton>
+      <BaseButton variant="primary" @click="open = false">{{ $t("accountCode.done") }}</BaseButton>
     </template>
   </BaseModal>
 </template>

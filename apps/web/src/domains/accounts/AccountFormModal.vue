@@ -7,7 +7,7 @@
   import BaseSelect from "~web/components/BaseSelect.vue";
   import { useApi } from "~web/composables/useApi";
   import type { Account, IssuedCode } from "~web/domains/accounts/account";
-  import { type Role, roleLabels, user } from "~web/domains/auth/session";
+  import { type Role, roles, user } from "~web/domains/auth/session";
   import { client } from "~web/libs/client";
 
   const open = defineModel<boolean>("open", { required: true });
@@ -58,12 +58,12 @@
 <template>
   <BaseModal
     v-model:open="open"
-    :title="account ? 'Modifier le compte' : 'Créer un compte'"
+    :title="$t(account ? 'accountForm.edit' : 'accountForm.create')"
     :error
     wide
   >
     <form id="account-form" class="flex flex-col gap-6" @submit.prevent="submit">
-      <BaseField v-slot="field" label="Nom" required>
+      <BaseField v-slot="field" :label="$t('common.lastName')" required>
         <input
           v-bind="field"
           v-model="form.lastName"
@@ -73,17 +73,17 @@
           data-autofocus
         />
       </BaseField>
-      <BaseField v-slot="field" label="Prénom" required>
+      <BaseField v-slot="field" :label="$t('common.firstName')" required>
         <input v-bind="field" v-model="form.firstName" class="control" maxlength="100" required />
       </BaseField>
       <BaseField
         v-slot="field"
-        label="Rôle"
-        :helper="isSelf ? 'Vous ne pouvez pas changer votre propre rôle.' : undefined"
+        :label="$t('accounts.role')"
+        :helper="isSelf ? $t('accountForm.ownRole') : undefined"
         required
       >
         <BaseSelect v-bind="field" v-model="form.role" :disabled="isSelf">
-          <option v-for="(label, role) in roleLabels" :key="role" :value="role">{{ label }}</option>
+          <option v-for="role in roles" :key="role" :value="role">{{ $t(`roles.${role}`) }}</option>
         </BaseSelect>
       </BaseField>
       <div v-if="account" class="flex flex-col gap-1.5">
@@ -95,25 +95,18 @@
             :disabled="isSelf"
             :aria-describedby="activeHelperId"
           />
-          Compte actif
+          {{ $t("accountForm.activeLabel") }}
         </label>
         <p :id="activeHelperId" class="text-label text-ink-muted">
-          {{
-            isSelf
-              ? "Vous ne pouvez pas désactiver votre propre compte."
-              : "Décochez pour désactiver le compte. La personne ne pourra plus se connecter."
-          }}
+          {{ $t(isSelf ? "accountForm.ownActive" : "accountForm.activeHelper") }}
         </p>
       </div>
-      <p v-else class="text-ink-muted">
-        L'identifiant est généré à partir du prénom et du nom, avec un code à usage unique pour la
-        première connexion.
-      </p>
+      <p v-else class="text-ink-muted">{{ $t("accountForm.loginHelp") }}</p>
     </form>
     <template #actions>
-      <BaseButton @click="open = false">Annuler</BaseButton>
+      <BaseButton @click="open = false">{{ $t("common.cancel") }}</BaseButton>
       <BaseButton type="submit" form="account-form" variant="primary" :loading>
-        {{ account ? "Enregistrer" : "Créer le compte" }}
+        {{ $t(account ? "common.save" : "accountForm.submitCreate") }}
       </BaseButton>
     </template>
   </BaseModal>

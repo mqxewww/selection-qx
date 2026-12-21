@@ -348,13 +348,11 @@ describe("ranking", () => {
 });
 
 describe("export", () => {
-  async function exported() {
-    const res = await request(
-      "GET",
-      "/applications/export",
-      undefined,
-      signedInAs(db, "secretariat").headers,
-    );
+  async function exported(language?: string) {
+    const res = await request("GET", "/applications/export", undefined, {
+      ...signedInAs(db, "secretariat").headers,
+      ...(language && { "Accept-Language": language }),
+    });
     return { res, bytes: new Uint8Array(await res.arrayBuffer()) };
   }
 
@@ -394,6 +392,17 @@ describe("export", () => {
       '2;Acceptée;2;Petit;Zoé;N2 (2);N5 (5);7;"Dit ""très motivée""; à revoir"',
       ";;1;Durand;Paul;N2 (2);;;",
       "",
+    ]);
+  });
+
+  test("has its header, outcomes and file name in the request's language", async () => {
+    await create(input([pick(motivation, 1), pick(file, 1)]));
+
+    const { res, bytes } = await exported("en-GB,en;q=0.9");
+    expect(res.headers.get("Content-Disposition")).toContain("filename*=UTF-8''BTS%20SIO-ranking-");
+    expect(new TextDecoder().decode(bytes).split("\r\n").slice(0, 2)).toEqual([
+      "Rank;Outcome;No.;Last name;First name;Motivation;Dossier;Score;Comment",
+      "1;Accepted;1;Martin;Léa;N2 (2);N5 (5);7;Bon dossier.",
     ]);
   });
 

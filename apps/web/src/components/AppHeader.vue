@@ -7,11 +7,12 @@
   import { useToast } from "~web/composables/useToast";
   import { user } from "~web/domains/auth/session";
   import { client } from "~web/libs/client";
+  import { locale, setLocale } from "~web/libs/i18n";
 
   const links = computed(() => [
-    { to: "/courses", label: "Formations" },
-    { to: "/trash", label: "Corbeille" },
-    ...(user.value?.role === "admin" ? [{ to: "/accounts", label: "Comptes" }] : []),
+    { to: "/courses", label: "pages.courses" },
+    { to: "/trash", label: "pages.trash" },
+    ...(user.value?.role === "admin" ? [{ to: "/accounts", label: "pages.accounts" }] : []),
   ]);
   const menuOpen = ref(false);
   const menuButton = useTemplateRef("menuButton");
@@ -46,6 +47,9 @@
     root.dataset.theme = dark.value ? "dark" : "light";
     localStorage.setItem("theme", root.dataset.theme);
   }
+
+  // Two languages: the switcher offers the other one, named in itself.
+  const otherLocale = computed(() => (locale.value === "fr" ? "en" : "fr"));
 </script>
 
 <template>
@@ -61,7 +65,7 @@
 
       <nav
         id="main-nav"
-        aria-label="Navigation principale"
+        :aria-label="$t('app.mainNav')"
         class="flex gap-6 max-sm:absolute max-sm:inset-x-0 max-sm:top-14 max-sm:flex-col max-sm:gap-0 max-sm:border-b max-sm:border-hairline max-sm:bg-canvas max-sm:px-6"
         :class="{ 'max-sm:hidden': !menuOpen }"
       >
@@ -82,7 +86,7 @@
             "
             @keydown.esc="closeMenu"
           >
-            {{ link.label }}
+            {{ $t(link.label) }}
           </a>
         </RouterLink>
       </nav>
@@ -94,7 +98,7 @@
         <BaseButton
           variant="ghost"
           size="icon"
-          aria-label="Changer mon mot de passe"
+          :aria-label="$t('app.changePassword')"
           @click="$router.push('/password')"
         >
           <KeyRound />
@@ -102,7 +106,7 @@
         <BaseButton
           variant="ghost"
           size="icon"
-          aria-label="Se déconnecter"
+          :aria-label="$t('app.signOut')"
           :loading="signingOut"
           @click="signOut"
         >
@@ -111,18 +115,27 @@
         <BaseButton
           variant="ghost"
           size="icon"
-          :aria-label="dark ? 'Passer au thème clair' : 'Passer au thème sombre'"
+          :aria-label="$t(dark ? 'app.lightTheme' : 'app.darkTheme')"
           @click="toggleTheme"
         >
           <Sun v-if="dark" />
           <Moon v-else />
         </BaseButton>
         <BaseButton
+          variant="ghost"
+          size="icon"
+          :lang="otherLocale"
+          :aria-label="$t(`languages.${otherLocale}`)"
+          @click="setLocale(otherLocale)"
+        >
+          <span class="text-label font-medium uppercase" aria-hidden="true">{{ otherLocale }}</span>
+        </BaseButton>
+        <BaseButton
           ref="menuButton"
           variant="ghost"
           size="icon"
           class="sm:hidden"
-          aria-label="Menu"
+          :aria-label="$t('app.menu')"
           aria-controls="main-nav"
           :aria-expanded="menuOpen"
           @click="menuOpen = !menuOpen"

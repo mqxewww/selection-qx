@@ -27,16 +27,16 @@
   });
 
   const tabs = [
-    { to: `/courses/${id}`, label: "Présentation" },
-    { to: `/courses/${id}/criteria`, label: "Critères" },
-    { to: `/courses/${id}/applications`, label: "Candidatures" },
+    { to: `/courses/${id}`, label: "course.overview" },
+    { to: `/courses/${id}/criteria`, label: "course.criteria" },
+    { to: `/courses/${id}/applications`, label: "course.applications" },
   ];
 
   // From a grid, back goes to the applications list.
   const back = computed(() =>
     route.path.startsWith(`/courses/${id}/applications/`)
-      ? { to: `/courses/${id}/applications`, label: "Candidatures" }
-      : { to: "/courses", label: "Formations" },
+      ? { to: `/courses/${id}/applications`, label: "course.applications" }
+      : { to: "/courses", label: "pages.courses" },
   );
 </script>
 
@@ -46,7 +46,7 @@
       :to="back.to"
       class="inline-flex items-center gap-1 self-start text-ink-muted hover:text-ink"
     >
-      <ArrowLeft class="size-4" />{{ back.label }}
+      <ArrowLeft class="size-4" />{{ $t(back.label) }}
     </RouterLink>
 
     <BaseCallout v-if="error" tone="error" role="alert">{{ error }}</BaseCallout>
@@ -55,10 +55,10 @@
       <div class="flex flex-col gap-4">
         <div class="flex items-start justify-between gap-4">
           <h1 class="font-display text-page-title text-ink-strong">{{ course.title }}</h1>
-          <BaseBadge v-if="course.archivedAt">Archivée</BaseBadge>
+          <BaseBadge v-if="course.archivedAt">{{ $t("common.archived") }}</BaseBadge>
         </div>
         <nav
-          aria-label="Sections de la formation"
+          :aria-label="$t('course.sections')"
           class="flex gap-1 self-start rounded-md bg-surface p-1 ring-1 ring-hairline"
         >
           <RouterLink
@@ -76,15 +76,13 @@
               class="inline-flex h-8 items-center rounded-sm px-3 font-medium text-ink-muted hover:text-ink aria-[current=page]:bg-surface-raised aria-[current=page]:text-ink-strong aria-[current=page]:ring-1 aria-[current=page]:ring-hairline"
               @click="navigate"
             >
-              {{ tab.label }}
+              {{ $t(tab.label) }}
             </a>
           </RouterLink>
         </nav>
         <BaseCallout v-if="course.archivedAt" :icon="Archive">
-          Formation archivée, en lecture seule.
-          <template v-if="canManageCourses">
-            Désarchivez-la depuis « Présentation » pour la modifier.
-          </template>
+          {{ $t("course.readOnly") }}
+          <template v-if="canManageCourses">{{ $t("course.unarchiveToEdit") }}</template>
         </BaseCallout>
       </div>
 
