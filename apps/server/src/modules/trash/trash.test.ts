@@ -165,7 +165,10 @@ describe("trash", () => {
     const refused = await restore("application", course.applicationId, evaluator);
     expect(refused.status).toBe(409);
     expect(await refused.json()).toEqual({
-      error: { message: "La formation « BTS SIO » est dans la corbeille : restaurez-la d'abord." },
+      error: {
+        message:
+          "Impossible de restaurer cet élément car la formation « BTS SIO » est dans la corbeille, veuillez d'abord la restaurer.",
+      },
     });
     expect((await trash(evaluator))[0]?.course).toMatchObject({ deleted: true });
 

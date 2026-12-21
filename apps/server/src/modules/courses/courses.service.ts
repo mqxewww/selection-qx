@@ -66,7 +66,7 @@ export function findWritableCourse(db: Db, id: number) {
   const course = findCourse(db, id);
   if (course.archivedAt) {
     throw new HTTPException(409, {
-      message: "Cette formation est archivée : elle est en lecture seule.",
+      message: "Impossible de modifier cette formation car elle est archivée.",
     });
   }
   return course;

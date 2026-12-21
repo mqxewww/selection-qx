@@ -91,9 +91,7 @@ describe("sign-in", () => {
     const res = await signIn("", "x");
 
     expect(res.status).toBe(400);
-    expect(((await res.json()) as { error: { message: string } }).error.message).toStartWith(
-      "Données invalides (login)",
-    );
+    expect(await res.json()).toEqual({ error: { message: "Saisissez votre identifiant." } });
   });
 });
 

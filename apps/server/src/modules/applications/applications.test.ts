@@ -261,7 +261,7 @@ describe("grid lock", () => {
     const refused = await request("POST", `/applications/${id}/lock`, undefined, other);
     expect(refused.status).toBe(409);
     expect(await refused.json()).toEqual({
-      error: { message: "Cette grille est en cours de modification par Éva Luatrice." },
+      error: { message: "Impossible de modifier cette grille car Éva Luatrice la modifie déjà." },
     });
     expect((await request("PUT", `/applications/${id}`, input(), other)).status).toBe(409);
     expect((await request("DELETE", `/applications/${id}`, undefined, other)).status).toBe(409);

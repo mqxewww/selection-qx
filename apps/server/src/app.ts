@@ -13,6 +13,7 @@ import { criteriaRoute } from "~server/modules/criteria/criteria.route";
 import { trashRoute } from "~server/modules/trash/trash.route";
 import { usersRoute } from "~server/modules/users/users.route";
 import type { PublicUser } from "~server/modules/users/users.service";
+import { INVALID_REQUEST } from "~server/validate";
 
 /** `user` and `sessionId` are set by `requireSession`, so only on the routes mounted after it. */
 export type AppEnv = {
@@ -36,10 +37,15 @@ export function createApp(db: Db, uploadsDir = defaultUploadsDir) {
       .notFound((c) => c.json<ApiError>({ error: { message: "Ressource introuvable." } }, 404))
       .onError((err, c) => {
         if (err instanceof HTTPException) {
-          return c.json<ApiError>({ error: { message: err.message } }, err.status);
+          // Hono's validator refuses an unreadable body itself, in English.
+          const message = err.message.startsWith("Malformed") ? INVALID_REQUEST : err.message;
+          return c.json<ApiError>({ error: { message } }, err.status);
         }
         logger.error(err);
-        return c.json<ApiError>({ error: { message: "Erreur interne du serveur." } }, 500);
+        return c.json<ApiError>(
+          { error: { message: "Une erreur inattendue est survenue, veuillez réessayer." } },
+          500,
+        );
       })
       .get("/health", (c) => {
         c.var.db.run(sql`SELECT 1`);

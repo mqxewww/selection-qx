@@ -1,12 +1,26 @@
 import { z } from "zod";
 
+const capacityError = "La capacité doit être un nombre entier de places, entre 1 et 10 000.";
+
 export const courseInput = z
   .object({
-    title: z.string().trim().min(1).max(200),
-    description: z.string().trim().min(1).max(5000),
-    capacity: z.coerce.number().int().positive().max(10_000),
-    periodStart: z.iso.date(),
-    periodEnd: z.iso.date(),
+    title: z
+      .string()
+      .trim()
+      .min(1, "Indiquez un titre.")
+      .max(200, "Le titre ne doit pas dépasser 200 caractères."),
+    description: z
+      .string()
+      .trim()
+      .min(1, "Indiquez une description.")
+      .max(5000, "La description ne doit pas dépasser 5 000 caractères."),
+    capacity: z.coerce
+      .number({ error: capacityError })
+      .int(capacityError)
+      .positive(capacityError)
+      .max(10_000, capacityError),
+    periodStart: z.iso.date("Indiquez une date de début valide."),
+    periodEnd: z.iso.date("Indiquez une date de fin valide."),
     // The format is checked from the file's bytes when it is saved.
     image: z
       .file()

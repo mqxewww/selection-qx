@@ -55,7 +55,8 @@ export const requireSession = createMiddleware<AppEnv>(async (c, next) => {
         ),
       )
       .get();
-  if (!sessionId || !row) throw new HTTPException(401, { message: "Veuillez vous connecter." });
+  if (!sessionId || !row)
+    throw new HTTPException(401, { message: "Votre session a expiré, veuillez vous reconnecter." });
 
   const { lastSeenAt, ...user } = row;
   if (Date.now() - lastSeenAt.getTime() > TOUCH_EVERY_MS) {
