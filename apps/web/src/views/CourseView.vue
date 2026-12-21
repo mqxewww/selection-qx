@@ -1,16 +1,18 @@
 <script setup lang="ts">
-  import { ArrowLeft } from "@lucide/vue";
+  import { Archive, ArrowLeft } from "@lucide/vue";
   import { parseResponse } from "hono/client";
-  import { onMounted, ref } from "vue";
+  import { computed, onMounted, ref, watchEffect } from "vue";
   import { useRoute } from "vue-router";
   import BaseBadge from "~web/components/BaseBadge.vue";
   import BaseCallout from "~web/components/BaseCallout.vue";
   import BaseSkeleton from "~web/components/BaseSkeleton.vue";
   import { useApi } from "~web/composables/useApi";
-  import type { Course } from "~web/domains/courses/course";
+  import { type Course, canManageCourses } from "~web/domains/courses/course";
   import { client } from "~web/libs/client";
+  import { pageTitle } from "~web/router";
 
-  const id = String(useRoute().params.id);
+  const route = useRoute();
+  const id = String(route.params.id);
   const { error, run } = useApi();
   const course = ref<Course>();
 
@@ -19,21 +21,32 @@
       parseResponse(client.api.courses[":id"].$get({ param: { id } })),
     );
   });
+  // Every page of the course, tabs and grids included, is titled after it.
+  watchEffect(() => {
+    if (course.value) document.title = pageTitle(course.value.title);
+  });
 
   const tabs = [
     { to: `/courses/${id}`, label: "Présentation" },
     { to: `/courses/${id}/criteria`, label: "Critères" },
     { to: `/courses/${id}/applications`, label: "Candidatures" },
   ];
+
+  // From a grid, back goes to the applications list.
+  const back = computed(() =>
+    route.path.startsWith(`/courses/${id}/applications/`)
+      ? { to: `/courses/${id}/applications`, label: "Candidatures" }
+      : { to: "/courses", label: "Formations" },
+  );
 </script>
 
 <template>
   <div class="flex flex-col gap-8">
     <RouterLink
-      to="/courses"
+      :to="back.to"
       class="inline-flex items-center gap-1 self-start text-ink-muted hover:text-ink"
     >
-      <ArrowLeft class="size-4" />Formations
+      <ArrowLeft class="size-4" />{{ back.label }}
     </RouterLink>
 
     <BaseCallout v-if="error" tone="error" role="alert">{{ error }}</BaseCallout>
@@ -67,6 +80,12 @@
             </a>
           </RouterLink>
         </nav>
+        <BaseCallout v-if="course.archivedAt" :icon="Archive">
+          Formation archivée, en lecture seule.
+          <template v-if="canManageCourses">
+            Désarchivez-la depuis « Présentation » pour la modifier.
+          </template>
+        </BaseCallout>
       </div>
 
       <RouterView v-slot="{ Component }">

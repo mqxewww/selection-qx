@@ -30,10 +30,11 @@ function dismiss(id: number) {
   toasts.value = toasts.value.filter((toast) => toast.id !== id);
 }
 
+/** An error stays until it is closed, so it is never gone before being read. */
 function show(tone: Toast["tone"], message: string) {
   const id = nextId++;
   toasts.value.push({ id, tone, message });
-  schedule(id, DURATION);
+  if (tone === "success") schedule(id, DURATION);
 }
 
 /** Paused while the stack is hovered; each toast keeps its remaining time. */
@@ -53,6 +54,7 @@ export function useToast() {
     toasts,
     pause,
     resume,
+    dismiss,
     success: (message: string) => show("success", message),
     error: (message: string) => show("error", message),
   };

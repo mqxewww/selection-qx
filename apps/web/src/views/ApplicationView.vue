@@ -206,7 +206,7 @@
                     <label
                       v-for="mark in criterion.marks"
                       :key="mark.id"
-                      class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-sm px-3 ring-1 ring-hairline-strong ring-inset has-checked:bg-primary/10 has-checked:ring-primary has-disabled:cursor-default"
+                      class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-sm px-3 ring-1 ring-hairline-control ring-inset has-checked:bg-primary/10 has-checked:ring-primary hover:has-enabled:not-has-checked:bg-surface-raised has-disabled:cursor-default"
                     >
                       <input
                         v-model="form.marks[criterion.id]"
@@ -280,10 +280,12 @@
               </BaseButton>
               <BaseButton @click="cancel">Annuler</BaseButton>
             </template>
-            <BaseButton v-else variant="primary" :loading="locking" @click="edit">
-              <Pencil />Modifier
-            </BaseButton>
-            <BaseButton v-if="application" @click="confirmDelete"><Trash2 />Supprimer</BaseButton>
+            <template v-else>
+              <BaseButton variant="primary" :loading="locking" @click="edit">
+                <Pencil />Modifier
+              </BaseButton>
+              <BaseButton v-if="application" @click="confirmDelete"><Trash2 />Supprimer</BaseButton>
+            </template>
           </div>
         </div>
       </BaseCard>

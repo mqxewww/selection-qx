@@ -129,13 +129,16 @@
           </td>
           <td class="w-px py-2">
             <div class="flex justify-end gap-1">
-              <!-- The course badge says why: restore or unarchive the course first. -->
-              <BaseButton
-                size="sm"
-                :disabled="item.course?.deleted || item.course?.archived"
-                :loading="restoring === item"
-                @click="restore(item)"
+              <p v-if="item.course?.deleted" class="max-w-36 text-right text-label text-ink-muted">
+                Restaurez d'abord la formation
+              </p>
+              <p
+                v-else-if="item.course?.archived"
+                class="max-w-36 text-right text-label text-ink-muted"
               >
+                Désarchivez d'abord la formation
+              </p>
+              <BaseButton v-else size="sm" :loading="restoring === item" @click="restore(item)">
                 <RotateCcw />Restaurer
               </BaseButton>
               <BaseButton

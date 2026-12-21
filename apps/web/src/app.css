@@ -23,6 +23,7 @@
   --color-warning: light-dark(#854d0e, #fdc700);
   --color-error: light-dark(#b91c1c, #ff6467);
   --color-on-error: light-dark(#ffffff, #0a0a0a);
+  --color-error-on-inverse: light-dark(#ff6467, #b91c1c);
 
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Outfit Variable", ui-sans-serif, system-ui, sans-serif;
@@ -57,6 +58,23 @@
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
+
+  /* Hidden for its first 300 ms, so a fast response never flashes it on screen, then pulses. */
+  --animate-skeleton: skeleton-hide 300ms, skeleton-pulse 2s 300ms ease-in-out infinite;
+  --animate-skeleton-still: skeleton-hide 300ms;
+
+  @keyframes skeleton-hide {
+    from,
+    to {
+      visibility: hidden;
+    }
+  }
+
+  @keyframes skeleton-pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
 }
 
 @layer base {
@@ -78,12 +96,28 @@
     @apply bg-canvas font-sans text-body text-ink antialiased;
   }
 
+  /* Tailwind 4 leaves buttons on the default cursor. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
   :focus-visible {
     @apply outline-2 outline-primary outline-offset-2;
+  }
+
+  /* A field in error keeps its error colour when focused. */
+  [aria-invalid="true"]:focus-visible {
+    @apply outline-error;
   }
 }
 
 /* Native input, textarea, select and date input. */
 @utility control {
   @apply w-full rounded-sm bg-canvas px-3 py-2 text-body text-ink-strong ring-1 ring-hairline-control ring-inset placeholder:text-ink-subtle disabled:cursor-not-allowed disabled:bg-surface-raised aria-invalid:ring-error;
+
+  /* A grid shown read-only disables its fieldset: its fields keep their normal look. */
+  fieldset:disabled & {
+    @apply cursor-default bg-canvas;
+  }
 }

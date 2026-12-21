@@ -20,11 +20,15 @@
   const titleId = useId();
   const dialog = useTemplateRef("dialog");
 
-  // The native modal dialog traps focus, closes on Escape and gives focus back on close.
+  // The native modal dialog traps focus, closes on Escape and gives focus back on close. It focuses its
+  // first control (the close button) when it opens: a form marks its first field `data-autofocus` instead.
   watchEffect(
     () => {
       if (!dialog.value) return;
-      if (open.value && !dialog.value.open) dialog.value.showModal();
+      if (open.value && !dialog.value.open) {
+        dialog.value.showModal();
+        dialog.value.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+      }
       if (!open.value && dialog.value.open) dialog.value.close();
     },
     { flush: "post" },
