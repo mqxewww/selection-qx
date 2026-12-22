@@ -3,8 +3,8 @@
 </div>
 
 <h4 align="center">
-  A self-hosted web application that helps school staff score, rank and select the students who apply to
-  their courses.
+  A self-hosted web application that helps school staff score, rank and select the students who
+  apply to their courses.
 </h4>
 
 <div align="center">
@@ -15,8 +15,16 @@
 
 <a href="https://skillicons.dev">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=bun%2Cts%2Cvuejs%2Cvite%2Ctailwindcss%2Csqlite%2Cdocker&theme=dark" />
-    <img alt="Built with Bun, TypeScript, Vue.js, Vite, Tailwind CSS, SQLite and Docker" src="https://skillicons.dev/icons?i=bun,ts,vuejs,vite,tailwindcss,sqlite,docker&theme=light" />
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="
+        https://skillicons.dev/icons?i=bun%2Cts%2Cvuejs%2Cvite%2Ctailwindcss%2Csqlite%2Cdocker&theme=dark
+      "
+    />
+    <img
+      alt="Built with Bun, TypeScript, Vue.js, Vite, Tailwind CSS, SQLite and Docker"
+      src="https://skillicons.dev/icons?i=bun,ts,vuejs,vite,tailwindcss,sqlite,docker&theme=light"
+    />
   </picture>
 </a>
 
@@ -44,13 +52,22 @@ compared with the capacity of the course tells who is accepted and who goes on t
 ## Screenshots
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/screenshots/courses-dark.webp" />
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset=".github/assets/screenshots/courses-dark.webp"
+  />
   <img alt="The list of courses" src=".github/assets/screenshots/courses-light.webp" />
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/screenshots/applications-dark.png" />
-  <img alt="The ranked applications of a course with their outcome" src=".github/assets/screenshots/applications-light.png" />
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset=".github/assets/screenshots/applications-dark.png"
+  />
+  <img
+    alt="The ranked applications of a course with their outcome"
+    src=".github/assets/screenshots/applications-light.png"
+  />
 </picture>
 
 <picture>
@@ -158,11 +175,11 @@ The server reads its settings from the environment, or from `apps/server/.env` i
 `apps/server/.env.template`. Every variable has a default value, and the server refuses to start if one of them
 is invalid.
 
-| Variable        | Default                     | Description                                                       |
-| --------------- | --------------------------- | ----------------------------------------------------------------- |
-| `NODE_ENV`      | `development`               | `development`, `production` or `test`                             |
-| `PORT`          | `3000`                      | Port the API listens on                                           |
-| `DATABASE_PATH` | `./data/selectionqx.sqlite` | SQLite file, relative to `apps/server`, created if it is missing  |
+| Variable        | Default                     | Description                                                      |
+| --------------- | --------------------------- | ---------------------------------------------------------------- |
+| `NODE_ENV`      | `development`               | `development`, `production` or `test`                            |
+| `PORT`          | `3000`                      | Port the API listens on                                          |
+| `DATABASE_PATH` | `./data/selectionqx.sqlite` | SQLite file, relative to `apps/server`, created if it is missing |
 
 The uploaded images are stored in an `uploads` folder next to the database file. The web application needs no
 variable, and its development proxy expects the API on port 3000.
@@ -184,13 +201,13 @@ it starts, with `bun run dev` and in Docker alike, so you rarely need to run `db
 
 These scripts run from the root of the repository.
 
-| Script              | Purpose                                                 |
-| ------------------- | ------------------------------------------------------- |
-| `bun run dev`       | Starts the API in watch mode and the Vite dev server    |
-| `bun run check`     | Runs Biome, then type-checks both packages              |
-| `bun run check:fix` | Applies the safe fixes and the formatting of Biome      |
-| `bun run test`      | Runs the server tests on an in-memory SQLite database   |
-| `bun run build`     | Builds the web application into `apps/web/dist`         |
+| Script              | Purpose                                               |
+| ------------------- | ----------------------------------------------------- |
+| `bun run dev`       | Starts the API in watch mode and the Vite dev server  |
+| `bun run check`     | Runs Biome, then type-checks both packages            |
+| `bun run check:fix` | Applies the safe fixes and the formatting of Biome    |
+| `bun run test`      | Runs the server tests on an in-memory SQLite database |
+| `bun run build`     | Builds the web application into `apps/web/dist`       |
 
 ### Building the Docker image
 
