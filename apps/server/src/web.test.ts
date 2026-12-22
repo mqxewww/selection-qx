@@ -23,6 +23,14 @@ describe("web", () => {
     }
   });
 
+  test("sends a CSP that allows no inline script and no framing", async () => {
+    const res = await web.request("/");
+
+    expect(res.headers.get("Content-Security-Policy")).toContain("script-src 'self';");
+    expect(res.headers.get("Content-Security-Policy")).toContain("frame-ancestors 'none'");
+    expect(res.headers.get("X-Frame-Options")).toBe("DENY");
+  });
+
   test("serves a file of the build as is", async () => {
     const res = await web.request("/favicon.ico");
 

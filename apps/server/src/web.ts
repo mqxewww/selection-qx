@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { Hono } from "hono";
 import { serveStatic } from "hono/serve-static";
+import { securityHeaders } from "~server/security-headers";
 
 async function getContent(path: string) {
   const file = Bun.file(path);
@@ -15,6 +16,7 @@ export function createWeb(distDir: string) {
   const files = { root: distDir, join, getContent };
   return (
     new Hono()
+      .use(securityHeaders)
       // Vite puts a content hash in every asset file name.
       .get(
         "/assets/*",

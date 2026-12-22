@@ -16,6 +16,7 @@ import { criteriaRoute } from "~server/modules/criteria/criteria.route";
 import { trashRoute } from "~server/modules/trash/trash.route";
 import { usersRoute } from "~server/modules/users/users.route";
 import type { PublicUser } from "~server/modules/users/users.service";
+import { securityHeaders } from "~server/security-headers";
 
 /**
  * `language` comes from `Accept-Language`. `user` and `sessionId` are set by `requireSession`, so only
@@ -35,6 +36,7 @@ export function createApp(db: Db, uploadsDir = defaultUploadsDir) {
   return (
     new Hono<AppEnv>()
       .basePath("/api")
+      .use(securityHeaders)
       .use(
         languageDetector({
           supportedLanguages: languages,
