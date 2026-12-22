@@ -26,6 +26,16 @@ describe("app", () => {
     expect(await res.json()).toEqual({ status: "ok" });
   });
 
+  test("every response carries the security headers, errors included", async () => {
+    for (const path of ["/api/health", "/api/crash"]) {
+      const res = await app.request(path, { headers });
+
+      expect(res.headers.get("Content-Security-Policy")).toContain("default-src 'self'");
+      expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
+      expect(res.headers.get("Strict-Transport-Security")).toBeNull();
+    }
+  });
+
   test("an unknown route answers 404 in the error format", async () => {
     const res = await app.request("/api/unknown", { headers });
 
